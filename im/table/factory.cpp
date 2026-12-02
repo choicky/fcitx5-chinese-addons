@@ -7,11 +7,13 @@
 #include "factory.h"
 #include "engine.h"
 #include <fcitx-utils/i18n.h>
+#include <fcitx-utils/standardpaths.h>
 
 namespace fcitx {
 
 fcitx::AddonInstance *fcitx::TableEngineFactory::create(AddonManager *manager) {
-    registerDomain("fcitx5-chinese-addons", FCITX_INSTALL_LOCALEDIR);
+    registerDomain("fcitx5-chinese-addons",
+                   StandardPaths::fcitxPath("localedir"));
     return new TableEngine(manager->instance());
 }
 
