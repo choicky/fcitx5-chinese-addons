@@ -256,7 +256,7 @@ bool spanHasUppercase(std::string_view raw, std::size_t begin,
 //   * every other fused candidate goes behind the classical list.
 // Lead candidates are ordered by the unified ranker; the caller assigns
 // slots in pool order.
-pinyin::MixedPlacement classifyMixedPlacement(
+MixedPlacement classifyMixedPlacement(
     const pinyin::UnifiedCandidate &cand, std::string_view raw,
     bool shuangpin,
     const std::shared_ptr<const libime::ShuangpinProfile> &profile,
