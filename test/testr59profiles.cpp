@@ -143,6 +143,8 @@ void typeRaw(AddonInstance *tf, const ICUUID &uuid, InputContext *ic,
         Key key;
         if (ch == ';') {
             key = Key(FcitxKey_semicolon);
+        } else if (ch == '\'') {
+            key = Key(FcitxKey_apostrophe);
         } else {
             key = Key(std::string(1, ch));
         }
@@ -464,6 +466,44 @@ void runSuite(Instance *instance) {
                 check(indexOf(buffCands, "红Buff") < 0,
                       tag + "removed term 红Buff (" + buffKey +
                           ") is not offered");
+
+                // Separated full-pinyin system phrase lookup (F1): ka'laok and
+                // kalaok both give 卡拉OK; mid-token separators do not match.
+                if (!spec.isShuangpin) {
+                    typeRaw(tf, uuid, ic, "kalaok");
+                    check(indexOf(getCandidates(ic), "卡拉OK") >= 0 &&
+                              indexOf(getCandidates(ic), "卡拉OK") < kPageSize,
+                          tag + "kalaok offers 卡拉OK on page 1");
+                    typeRaw(tf, uuid, ic, "ka'laok");
+                    check(indexOf(getCandidates(ic), "卡拉OK") >= 0 &&
+                              indexOf(getCandidates(ic), "卡拉OK") < kPageSize,
+                          tag + "ka'laok offers 卡拉OK on page 1");
+                    typeRaw(tf, uuid, ic, "ka'la'ok");
+                    check(indexOf(getCandidates(ic), "卡拉OK") >= 0 &&
+                              indexOf(getCandidates(ic), "卡拉OK") < kPageSize,
+                          tag + "ka'la'ok offers 卡拉OK on page 1");
+                    typeRaw(tf, uuid, ic, "dao'an'jia");
+                    check(indexOf(getCandidates(ic), "到岸价") >= 0 &&
+                              indexOf(getCandidates(ic), "到岸价") < kPageSize,
+                          tag + "dao'an'jia offers 到岸价 on page 1");
+                    typeRaw(tf, uuid, ic, "k'alaok");
+                    check(indexOf(getCandidates(ic), "卡拉OK") < 0,
+                          tag + "mid-syllable k'alaok does not offer 卡拉OK");
+                    typeRaw(tf, uuid, ic, "kalao'k");
+                    check(indexOf(getCandidates(ic), "卡拉OK") < 0,
+                          tag + "mid-Latin kalao'k does not offer 卡拉OK");
+                } else {
+                    // Shuangpin lookup for 卡拉OK remains unaffected.
+                    const std::string kalaSp =
+                        encodeSyllables({"ka", "la"}, sp.get()) + "ok";
+                    typeRaw(tf, uuid, ic, kalaSp);
+                    const auto kalaCands = getCandidates(ic);
+                    const int kalaIdx = indexOf(kalaCands, "卡拉OK");
+                    check(kalaIdx >= 0 && kalaIdx < kPageSize,
+                          tag + "卡拉OK (" + kalaSp +
+                              ") is offered on page 1 (idx=" +
+                              std::to_string(kalaIdx) + ")");
+                }
             }
 
             std::fprintf(stderr, "R59PROFILE %s done\n", spec.label);

@@ -180,14 +180,43 @@ int main() {
         {PhraseToken::Kind::Pinyin, "an"},
         {PhraseToken::Kind::Pinyin, "jia"}};
 
-    // Full pinyin checks on shipped table.
+    // Full pinyin checks on shipped table, including explicit pinyin syllable
+    // separators (`'`) at token boundaries only.
     {
         LibIMEChineseArcOracle pyOracle(ChineseInputMode::Pinyin);
         const auto *t = shipped.lookup("txu", &pyOracle);
         check(t != nullptr && *t == "T恤", "shipped full-pinyin txu -> T恤");
+        const auto *tSep = shipped.lookup("t'xu", &pyOracle);
+        check(tSep != nullptr && *tSep == "T恤",
+              "shipped full-pinyin t'xu -> T恤");
         const auto *d = shipped.lookup("daoanjia", &pyOracle);
         check(d != nullptr && *d == "到岸价",
               "shipped full-pinyin daoanjia -> 到岸价");
+        const auto *dSep = shipped.lookup("dao'an'jia", &pyOracle);
+        check(dSep != nullptr && *dSep == "到岸价",
+              "shipped full-pinyin dao'an'jia -> 到岸价");
+
+        const auto *kala = shipped.lookup("kalaok", &pyOracle);
+        check(kala != nullptr && *kala == "卡拉OK",
+              "shipped full-pinyin kalaok -> 卡拉OK");
+        const auto *kalaSep1 = shipped.lookup("ka'laok", &pyOracle);
+        check(kalaSep1 != nullptr && *kalaSep1 == "卡拉OK",
+              "shipped full-pinyin ka'laok -> 卡拉OK");
+        const auto *kalaSep2 = shipped.lookup("ka'la'ok", &pyOracle);
+        check(kalaSep2 != nullptr && *kalaSep2 == "卡拉OK",
+              "shipped full-pinyin ka'la'ok -> 卡拉OK");
+
+        // Separators are rejected when leading, trailing, or mid-token.
+        check(shipped.lookup("'kalaok", &pyOracle) == nullptr,
+              "leading separator 'kalaok does not match");
+        check(shipped.lookup("kalaok'", &pyOracle) == nullptr,
+              "trailing separator kalaok' does not match");
+        check(shipped.lookup("k'alaok", &pyOracle) == nullptr,
+              "mid-syllable separator k'alaok does not match");
+        check(shipped.lookup("kalao'k", &pyOracle) == nullptr,
+              "mid-Latin separator kalao'k does not match");
+        check(shipped.lookup("ka-laok", &pyOracle) == nullptr,
+              "non-apostrophe character ka-laok is not a separator");
     }
 
     // All 8 built-in Shuangpin profiles.
