@@ -88,12 +88,13 @@ MixedEngine::compute(std::string_view raw, const IChineseArcOracle &chinese,
                      const IEnglishArcOracle &english,
                      const ArcResolver &hanResolver,
                      const MixedLmStateSearchHook *m2p,
-                     const PhraseTable *phrases, bool shuangpin) const {
+                     const PhraseTable *phrases,
+                     const IPhraseSyllableDecoder *phraseSyllables) const {
     auto ranked = computeEnglish(raw, chinese, english, hanResolver, m2p);
     if (phrases == nullptr || raw.empty()) {
         return ranked;
     }
-    const auto *text = phrases->lookup(raw, shuangpin);
+    const auto *text = phrases->lookup(raw, phraseSyllables);
     if (text == nullptr) {
         return ranked;
     }

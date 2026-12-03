@@ -514,4 +514,63 @@ LibIMEChineseArcOracle::arcsAt(std::string_view raw, size_t begin,
     return out;
 }
 
+void LibIMEChineseArcOracle::decodeSyllablesAt(
+    std::string_view raw, std::size_t pos,
+    std::vector<std::pair<std::size_t, std::string>> &out) const {
+    out.clear();
+    if (pos >= raw.size()) {
+        return;
+    }
+    const auto hasUpper = [](std::string_view s) {
+        return std::any_of(s.begin(), s.end(),
+                           [](char c) { return c >= 'A' && c <= 'Z'; });
+    };
+    const auto appendExact =
+        [&out](std::size_t endPos,
+               const libime::MatchedPinyinSyllablesWithFuzzyFlags &syls) {
+            for (const auto &[initial, finals] : syls) {
+                if (initial == libime::PinyinInitial::Invalid) {
+                    continue;
+                }
+                for (const auto &[final, flags] : finals) {
+                    if (flags != libime::PinyinFuzzyFlag::None ||
+                        final == libime::PinyinFinal::Invalid ||
+                        libime::PinyinEncoder::isFinalLetter(final)) {
+                        continue;
+                    }
+                    out.emplace_back(
+                        endPos,
+                        libime::PinyinSyllable(initial, final).toString());
+                }
+            }
+        };
+    if (d_->mode == ChineseInputMode::Shuangpin) {
+        if (!d_->sp) {
+            return;
+        }
+        const std::size_t maxLen = std::min<std::size_t>(2, raw.size() - pos);
+        for (std::size_t len = 1; len <= maxLen; ++len) {
+            const std::string_view part = raw.substr(pos, len);
+            if (hasUpper(part)) {
+                break;
+            }
+            appendExact(pos + len,
+                        libime::PinyinEncoder::shuangpinToSyllablesWithFuzzyFlags(
+                            part, *d_->sp, libime::PinyinFuzzyFlag::None));
+        }
+        return;
+    }
+    // Full pinyin: canonical syllables are 1 to 6 lowercase ASCII bytes.
+    const std::size_t maxLen = std::min<std::size_t>(6, raw.size() - pos);
+    for (std::size_t len = 1; len <= maxLen; ++len) {
+        const std::string_view part = raw.substr(pos, len);
+        if (hasUpper(part)) {
+            break;
+        }
+        appendExact(pos + len,
+                    libime::PinyinEncoder::stringToSyllablesWithFuzzyFlags(
+                        part, nullptr, libime::PinyinFuzzyFlag::None));
+    }
+}
+
 } // namespace pinyin

@@ -14,6 +14,7 @@
 #include <libime/pinyin/pinyindata.h>
 
 #include "mixedsegmentation.h"
+#include "phrase_table.h"
 
 namespace libime {
 class PinyinCorrectionProfile;
@@ -59,7 +60,8 @@ enum class ChineseInputMode {
 // typing) is the intended usage and is O(raw.size()) amortised. Building two
 // graphs only when a correction profile is set keeps the base classical path
 // unchanged when the option is off.
-class LibIMEChineseArcOracle : public IChineseArcOracle {
+class LibIMEChineseArcOracle : public IChineseArcOracle,
+                               public IPhraseSyllableDecoder {
 public:
     explicit LibIMEChineseArcOracle(ChineseInputMode mode);
     ~LibIMEChineseArcOracle() override;
@@ -133,6 +135,16 @@ public:
     // graph is only consulted at matching positions.
     std::vector<SegmentationArc> arcsAt(std::string_view raw, size_t begin,
                                         size_t maxSpan) const override;
+
+    // IPhraseSyllableDecoder: decodes every complete exact canonical pinyin
+    // syllable starting at `pos` in `raw` under the active mode (Pinyin or
+    // Shuangpin with the configured ShuangpinProfile, including custom sp.dat).
+    // Output: appends `(endPos, canonicalSyllable)` pairs to `out`.
+    // Failure: leaves `out` empty when `pos >= raw.size()`, when Shuangpin
+    // mode has no profile, or when no complete exact syllable starts at `pos`.
+    void decodeSyllablesAt(
+        std::string_view raw, std::size_t pos,
+        std::vector<std::pair<std::size_t, std::string>> &out) const override;
 
     // Exposed for Batch 10 diagnostics.
     bool graphValid() const;

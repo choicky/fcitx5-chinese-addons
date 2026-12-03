@@ -189,9 +189,10 @@ bool isStrongChinese(
 enum class MixedPlacement { Drop, Behind, Lead };
 
 // True when raw[0, end) parses into complete syllables (and optional
-// apostrophe separators) with no trailing partial syllable. This is the
-// boundary an English segment must start on for rule (b): in Ziranma every
-// syllable is two keys, and the prefix must be whole syllables of them.
+// apostrophe separators) with no trailing partial syllable under the active
+// profile (full pinyin has variable-length syllables; Shuangpin uses the
+// active ShuangpinProfile). This is the boundary an English segment must start
+// on for rule (b).
 bool isCompletePinyinPrefix(
     std::string_view raw, std::size_t end, bool shuangpin,
     const std::shared_ptr<const libime::ShuangpinProfile> &profile) {
@@ -898,7 +899,7 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
             const auto mixedPool = mixedEngine_->compute(
                 pyBeforeCursor, *mixedChineseOracle_, *mixedEnglishOracle_,
                 hanResolver, m2pSearch.get(), mixedPhraseTable_.get(),
-                context.useShuangpin());
+                mixedChineseOracle_.get());
             // R59 admission and placement (owner decision 2026-12-03).
             // One function classifies each mixed candidate. A fused candidate
             // is admitted to the front region only when (a) the user typed its
