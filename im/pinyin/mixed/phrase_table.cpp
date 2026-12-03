@@ -167,6 +167,18 @@ const std::string *PhraseTable::matchFrom(
     if (pos == raw.size()) {
         return node.text.empty() ? nullptr : &node.text;
     }
+    // Accept LibIME's pinyin syllable separator (`'`) at token boundaries only
+    // (between two tokens, never leading, trailing, or mid-token).
+    if (nodeIdx != 0 && raw[pos] == '\'') {
+        std::size_t nextPos = pos;
+        while (nextPos < raw.size() && raw[nextPos] == '\'') {
+            ++nextPos;
+        }
+        if (nextPos == raw.size()) {
+            return nullptr;
+        }
+        pos = nextPos;
+    }
     for (const auto &[lit, child] : node.latinChildren) {
         if (pos + lit.size() <= raw.size() &&
             asciiEqualIgnoreCase(raw.substr(pos, lit.size()), lit)) {

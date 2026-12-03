@@ -80,6 +80,8 @@ public:
 
     // Exact whole-raw lookup by matching `raw` against stored token sequences
     // using `decoder` to resolve pinyin syllables under the active profile.
+    // LibIME's pinyin syllable separator (`'`) is accepted between tokens only
+    // (never leading, trailing, or inside a token).
     // Input: `raw` (uncommitted input), `decoder` (nullable; when null, only
     // Latin-only entries can match).
     // Output: pointer to the matched phrase text (valid until the next load or
