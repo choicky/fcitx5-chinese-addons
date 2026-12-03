@@ -596,8 +596,9 @@ int main() {
                   "production lexicon: shipped english_lexicon.tsv readable");
             realLex.load(in);
         }
-        check(realLex.size() >= 20000,
-              "production lexicon: shipped resource has >= 20k entries");
+        // R59 narrowed the shipped lexicon to en_ext + curated (~1.8k entries).
+        check(realLex.size() >= 1500,
+              "production lexicon: shipped resource has >= 1500 entries");
 
         EnglishArcOracle sysEn(&realLex);
         EnglishCorrectionOracle corrEn(&realLex);
@@ -697,15 +698,15 @@ int main() {
         // placement policy (span >= 3 lead rule), which is product-path
         // tested in testpinyin.
         size_t ambiguousPresent = 0;
-        for (const char *w : {"ai", "an", "pin", "win", "long", "game"}) {
+        for (const char *w : {"ai", "mac", "fob", "etf", "vpn", "pdf"}) {
             if (realLex.isExact(w)) {
                 ++ambiguousPresent;
             }
         }
-        std::fprintf(stderr, "  ambiguous short words exact: %zu/6\n",
+        std::fprintf(stderr, "  R59 short tech/finance words exact: %zu/6\n",
                      ambiguousPresent);
-        check(ambiguousPresent >= 4,
-              "production lexicon: ambiguous short English words present");
+        check(ambiguousPresent == 6,
+              "production lexicon: R59 short tech/finance words present");
 
         // Completion fan-out is capped per prefix span
         // (maxCompletionsPerSpan = 4). arcsAt("appl", 0, 4) covers four
