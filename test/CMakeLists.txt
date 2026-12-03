@@ -83,6 +83,12 @@ target_include_directories(testenglishlexicon PRIVATE
     ${PROJECT_SOURCE_DIR}/im/pinyin/mixed/english)
 add_test(NAME testenglishlexicon COMMAND testenglishlexicon)
 
+add_executable(testphrasetable testphrasetable.cpp
+    ../im/pinyin/mixed/phrase_table.cpp)
+target_include_directories(testphrasetable PRIVATE
+    ${PROJECT_SOURCE_DIR}/im/pinyin/mixed)
+add_test(NAME testphrasetable COMMAND testphrasetable)
+
 add_executable(testenglishuserlexicon testenglishuserlexicon.cpp
     ../im/pinyin/mixed/english/englishuserlexicon.cpp
     ../im/pinyin/mixed/mixedsegmentation.cpp)
