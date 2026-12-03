@@ -1,0 +1,16 @@
+# R59 curated Chinese-English phrases (owner decision 2026-12-03).
+# term<TAB>Ziranma shuangpin code<TAB>full pinyin code
+# Public sources (AUDIT.md §6): SSE options and SZSE/SSE trading rules for
+# 期权/涨停/跌停/ST股 (sse.com.cn, szse.cn); Shanghai Futures Exchange for
+# 期货 (shfe.com.cn); General Administration of Customs of China for 报关单
+# (customs.gov.cn); ICC UCP 600 for 信用证 (iccwbo.org); ICC Incoterms 2020
+# for 离岸价/到岸价 (FOB/CIF, iccwbo.org).
+期权	qiqr	qiquan
+期货	qiho	qihuo
+ST股	STgu	stgu
+涨停	vhty	zhangting
+跌停	dxty	dieting
+报关单	bkgrdj	baoguandan
+信用证	xnysvg	xinyongzheng
+离岸价	lianjw	lianjia
+到岸价	dkanjw	daanjia

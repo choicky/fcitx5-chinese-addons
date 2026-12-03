@@ -1,0 +1,30 @@
+{
+  "resource": "im/pinyin/cn_en_phrases.tsv",
+  "resource_license": "GPL-3.0-only (derived phrase data, redistributed as a separable resource with attribution - see data-licenses/english/NOTICE and AUDIT.md)",
+  "upstream": {
+    "name": "Rime Ice",
+    "repo": "https://github.com/iDvel/rime-ice.git",
+    "commit": "da1fbe602e38f26db846fa10120ee64c2b0324c0",
+    "files": [
+      {
+        "path": "en_dicts\\cn_en.txt",
+        "file_sha256": "0c454db19debb90eed8da26531e72cfdc277350b06c82aa114df7d0edf6efc8a",
+        "bytes": 17061
+      },
+      {
+        "path": "en_dicts\\cn_en_double_pinyin.txt",
+        "file_sha256": "3f3ecbfb08452e3a19c1b613a58d82568e27c646df443f4bd020bddf4f769e6f",
+        "bytes": 15345
+      }
+    ],
+    "license": "GPL-3.0-only"
+  },
+  "filter": "daily phrases, stock/options/futures and foreign-trade terms kept; game/fandom/niche entries and keys not typeable in ASCII letters removed (data-licenses/english/cn_en.deny); kept and removed lists committed beside this manifest",
+  "curated": "data-licenses/english/cn_en.allow",
+  "sha256": "c8a627cffb42b1095aa3669db50d89c97d5ed03557d822ed968efec3b305ce41",
+  "bytes": 35536,
+  "entries": 1972,
+  "removed_entries": 44,
+  "prepared_by": "tools/prepare_english_lexicon.sh",
+  "prepared": "2026-12-03T04:17:55Z"
+}

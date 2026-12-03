@@ -1,0 +1,16 @@
+# R59 Chinese-English phrase denylist (owner decision 2026-12-03): game and
+# fandom terms and other non-daily entries. A term is removed when it
+# contains any marker below; the generator records every removal in
+# cn_en-removed.txt for review.
+Eul
+A杖
+红Buff
+蓝Buff
+Buff
+我叫MT
+蒙奇
+A塔
+关底头文字D
+V字仇杀
+减CD
+丰田AE86
