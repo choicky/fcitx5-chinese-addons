@@ -1,5 +1,6 @@
 {
   "resource": "im/pinyin/cn_en_phrases.tsv",
+  "format": "profile-independent token sequence (l:<latin> and p:<libime-pinyin> tokens<TAB>text); matched at runtime through LibIME",
   "resource_license": "GPL-3.0-only (derived phrase data, redistributed as a separable resource with attribution - see data-licenses/english/NOTICE and AUDIT.md)",
   "upstream": {
     "name": "Rime Ice",
@@ -7,24 +8,62 @@
     "commit": "da1fbe602e38f26db846fa10120ee64c2b0324c0",
     "files": [
       {
-        "path": "en_dicts\\cn_en.txt",
-        "file_sha256": "0c454db19debb90eed8da26531e72cfdc277350b06c82aa114df7d0edf6efc8a",
-        "bytes": 17061
-      },
-      {
-        "path": "en_dicts\\cn_en_double_pinyin.txt",
-        "file_sha256": "3f3ecbfb08452e3a19c1b613a58d82568e27c646df443f4bd020bddf4f769e6f",
-        "bytes": 15345
+        "path": "en_dicts/cn_en.txt",
+        "file_sha256": "e52ffc88598eb3d4db476a10064df3e8bbb6c23bc4c3969723f3dfab45ad4089",
+        "bytes": 16050
       }
     ],
     "license": "GPL-3.0-only"
   },
-  "filter": "daily phrases, stock/options/futures and foreign-trade terms kept; game/fandom/niche entries and keys not typeable in ASCII letters removed (data-licenses/english/cn_en.deny); kept and removed lists committed beside this manifest",
+  "filter": "daily objects/services, office/IT and finance/trade kept; adult/vulgar, game/anime/film/fandom, specialised academic jargon and niche brand/meme entries removed (data-licenses/english/cn_en.deny); owner review files committed as cn_en-kept.md and cn_en-removed.md",
   "curated": "data-licenses/english/cn_en.allow",
-  "sha256": "c8a627cffb42b1095aa3669db50d89c97d5ed03557d822ed968efec3b305ce41",
-  "bytes": 35536,
-  "entries": 1972,
-  "removed_entries": 44,
+  "kept_by_category": {
+    "daily-objects-services": 222,
+    "office-it": 95,
+    "finance-trade": 21
+  },
+  "removed_by_reason": {
+    "adult-vulgar": 37,
+    "game-anime-film-fandom": 61,
+    "academic-jargon": 34,
+    "brand-meme-niche": 52
+  },
+  "shuangpin_crosscheck": {
+    "Ziranma": {
+      "variant_file": "en_dicts/cn_en_double_pinyin.txt",
+      "checked": 329,
+      "mismatches": 0
+    },
+    "Xiaohe": {
+      "variant_file": "en_dicts/cn_en_flypy.txt",
+      "checked": 329,
+      "mismatches": 0
+    },
+    "MS": {
+      "variant_file": "en_dicts/cn_en_mspy.txt",
+      "checked": 329,
+      "mismatches": 0
+    },
+    "ABC": {
+      "variant_file": "en_dicts/cn_en_abc.txt",
+      "checked": 329,
+      "mismatches": 0
+    },
+    "Ziguang": {
+      "variant_file": "en_dicts/cn_en_ziguang.txt",
+      "checked": 329,
+      "mismatches": 0
+    },
+    "PinyinJiajia": {
+      "variant_file": "en_dicts/cn_en_jiajia.txt",
+      "checked": 329,
+      "mismatches": 0
+    }
+  },
+  "sha256": "5adc43391d85609fab7b49fa8ce94fb1c36b41398175cf58a2df21a0d32efa05",
+  "bytes": 7584,
+  "entries": 338,
+  "removed_entries": 184,
   "prepared_by": "tools/prepare_english_lexicon.sh",
-  "prepared": "2026-12-03T04:17:55Z"
+  "prepared": "2026-12-03T05:25:18Z"
 }

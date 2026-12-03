@@ -23,15 +23,18 @@ Entries: 1795
 
 System Chinese-English phrases (cn_en_phrases.tsv)
 
-Phrase data derived from the Rime Ice cn_en lists (cn_en_double_pinyin.txt
-and cn_en.txt, github.com/iDvel/rime-ice, commit da1fbe602e38f26db846fa10120ee64c2b0324c0),
-GPL-3.0-only, redistributed as a separable data file under GPL-3.0-only.
-Game/fandom/niche entries are removed by data-licenses/english/cn_en.deny;
-the kept and removed lists are committed beside data-licenses/english/
-cn_en.json. Curated finance/trade phrases are added from
-data-licenses/english/cn_en.allow.
+Phrase data derived from Rime Ice en_dicts/cn_en.txt (full-pinyin source of
+truth, github.com/iDvel/rime-ice, commit da1fbe602e38f26db846fa10120ee64c2b0324c0),
+GPL-3.0-only, redistributed as a separable data file under GPL-3.0-only. Each
+phrase is stored once as a profile-independent sequence of Latin segments and
+canonical LibIME pinyin syllables, validated against LibIME and cross-checked
+against Rime Ice's per-profile Shuangpin variants. Adult/vulgar, game/anime/
+film/fandom, specialised academic jargon and niche brand/meme entries are
+removed by data-licenses/english/cn_en.deny; curated finance/trade phrases are
+added from data-licenses/english/cn_en.allow. Owner review files are committed
+beside data-licenses/english/cn_en.json as cn_en-kept.md and cn_en-removed.md.
 
-SHA-256: c8a627cffb42b1095aa3669db50d89c97d5ed03557d822ed968efec3b305ce41
-Bytes:   35536
-Entries: 1972
-Removed: 44
+SHA-256: 5adc43391d85609fab7b49fa8ce94fb1c36b41398175cf58a2df21a0d32efa05
+Bytes:   7584
+Entries: 338
+Removed: 184
