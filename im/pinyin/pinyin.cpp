@@ -2115,8 +2115,7 @@ void PinyinEngine::loadMixedResources() {
             std::istream in(&buffer);
             if (!mixedPhraseTable_->load(in)) {
                 PINYIN_ERROR()
-                    << "Failed to parse the system cn_en phrase table; 
-                       starting empty.";
+                    << "Failed to parse the system cn_en phrase table; starting empty.";
                 mixedPhraseTable_->clear();
             }
         }
