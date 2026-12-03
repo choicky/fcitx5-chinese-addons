@@ -2103,6 +2103,24 @@ void PinyinEngine::loadMixedResources() {
             }
         }
     }
+    // R59 system Chinese-English phrases (read-only package data). Absent
+    // file -> no phrase candidates; the classical and mixed paths are
+    // unaffected.
+    mixedPhraseTable_ = std::make_shared<pinyin::PhraseTable>();
+    {
+        auto file = standardPath.open(StandardPathsType::PkgData,
+                                      "pinyin/cn_en_phrases.tsv");
+        if (file.isValid()) {
+            IFDStreamBuf buffer(file.fd());
+            std::istream in(&buffer);
+            if (!mixedPhraseTable_->load(in)) {
+                PINYIN_ERROR()
+                    << "Failed to parse the system cn_en phrase table; 
+                       starting empty.";
+                mixedPhraseTable_->clear();
+            }
+        }
+    }
     // User-learned English entries (crash-safe TSV, same mechanism as
     // customphrase). Absent file -> empty user lexicon.
     {
