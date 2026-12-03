@@ -25,7 +25,10 @@ enum class CandidateProvenance {
     Completion,
     Correction,
     CustomPhrase,
-};
+    // A Chinese-English phrase shipped by the system phrase table (R59);
+    // it is not user data and is never written back.
+    Phrase,
+}
 
 // A single decoded span of the raw code stream produced by one candidate
 // source. All offsets are BYTE offsets into the raw input, never UTF-8

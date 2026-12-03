@@ -20,6 +20,8 @@
 
 namespace pinyin {
 
+class PhraseTable;
+
 // M2+ LM-state-aware single-pass bounded mixed search, as an std-only hook so
 // this orchestrator keeps no LibIME dependency. The implementation lives in
 // mixed/m2psearch.cpp; the fusion seam owns it and passes it to `compute`.
@@ -108,7 +110,9 @@ public:
     std::vector<UnifiedCandidate>
     compute(std::string_view raw, const IChineseArcOracle &chinese,
             const IEnglishArcOracle &english, const ArcResolver &hanResolver,
-            const MixedLmStateSearchHook *m2p = nullptr) const;
+            const MixedLmStateSearchHook *m2p = nullptr,
+            const PhraseTable *phrases = nullptr,
+            bool shuangpin = false) const;
 
     // Split a candidate into per-span source-local commit transactions.
     // Order matches the candidate's segment list exactly.
@@ -138,6 +142,12 @@ public:
     }
 
 private:
+    std::vector<UnifiedCandidate>
+    computeEnglish(std::string_view raw, const IChineseArcOracle &chinese,
+                   const IEnglishArcOracle &english,
+                   const ArcResolver &hanResolver,
+                   const MixedLmStateSearchHook *m2p) const;
+
     Config config_;
     MixedSegmentationSearch search_;
     SegmentComposer composer_;

@@ -14,6 +14,7 @@ set(PINYIN_SOURCES
     mixed/chinesearcoracle.cpp
     mixed/chinesewordarcs.cpp
     mixed/m2psearch.cpp
+    mixed/phrase_table.cpp
     mixed/hanwordresolver.cpp
     mixed/english/englishlexicon.cpp
     mixed/english/englisharcoracle.cpp

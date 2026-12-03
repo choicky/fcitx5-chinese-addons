@@ -5,6 +5,8 @@
  */
 #include "mixedengine.h"
 
+#include "phrase_table.h"
+
 #include <algorithm>
 #include <string_view>
 #include <utility>
@@ -83,6 +85,41 @@ MixedEngine::MixedEngine(Config config)
 
 std::vector<UnifiedCandidate>
 MixedEngine::compute(std::string_view raw, const IChineseArcOracle &chinese,
+                     const IEnglishArcOracle &english,
+                     const ArcResolver &hanResolver,
+                     const MixedLmStateSearchHook *m2p,
+                     const PhraseTable *phrases, bool shuangpin) const {
+    auto ranked = computeEnglish(raw, chinese, english, hanResolver, m2p);
+    if (phrases == nullptr || raw.empty()) {
+        return ranked;
+    }
+    const auto *text = phrases->lookup(raw, shuangpin);
+    if (text == nullptr) {
+        return ranked;
+    }
+    // A whole-raw system phrase is a single resolved segment. It leads the
+    // mixed pool (the seam places it after the Chinese head when the raw is
+    // also a Chinese reading); it never enters the user customphrase file.
+    SegmentationPath phrasePath;
+    SegmentationArc phraseArc;
+    phraseArc.rawBegin = 0;
+    phraseArc.rawEnd = raw.size();
+    phraseArc.source = SegmentSource::Chinese;
+    phraseArc.provenance = CandidateProvenance::Phrase;
+    phraseArc.resolvedOutput = *text;
+    phraseArc.confidence = 1.0F;
+    phraseArc.boundaryConfidence = 1.0F;
+    phrasePath.arcs = {phraseArc};
+    UnifiedCandidate phraseCandidate;
+    if (!composer_.compose(phrasePath, phraseCandidate)) {
+        return ranked;
+    }
+    ranked.insert(ranked.begin(), std::move(phraseCandidate));
+    return ranked;
+}
+
+std::vector<UnifiedCandidate>
+MixedEngine::computeEnglish(std::string_view raw, const IChineseArcOracle &chinese,
                      const IEnglishArcOracle &english,
                      const ArcResolver &hanResolver,
                      const MixedLmStateSearchHook *m2p) const {
