@@ -1,8 +1,14 @@
 # AGENTS.md
 
-This repository follows the Fcitx5 Fusion branch and review governance. Keep
-product changes on the `fusion` product trunk through the normal reviewed PR
-workflow; `master` is the upstream-only sync line.
+Repository-local execution rules for the `fcitx5-chinese-addons` fork.
+
+`fusion-controller` is the canonical authority for cross-project requirements,
+accepted decisions, roadmap, architecture, branch policy and the engineering rules
+in its `AGENTS.md` (including its Documentation Reconciliation rule). This file
+holds repository-local rules only; branch governance is not restated here.
+
+This repository is the shared engine for both product lines (`fcitx5-android` and
+`fusion-windows`); the controller's shared-engine rule applies.
 
 ## Workspace artifact lifecycle
 
