@@ -155,19 +155,6 @@ std::vector<SegmentationArc> EnglishArcOracle::arcsAt(std::string_view raw,
                 arc.resolvedOutput = ce->display;
                 out.push_back(arc);
                 ++emitted;
-                // Canonical completion surfaces obey the same literal-beside-
-                // canonical contract as exact hits. Reserve the second slot
-                // from this span's fan-out so the bound remains structural.
-                if (ce->display != ce->key &&
-                    emitted < config_.maxCompletionsPerSpan) {
-                    SegmentationArc literal = arc;
-                    literal.provenance = CandidateProvenance::Completion;
-                    literal.boundaryConfidence = 0.55F;
-                    literal.sourceLocalRank = localRank++;
-                    literal.resolvedOutput = ce->key;
-                    out.push_back(std::move(literal));
-                    ++emitted;
-                }
             }
         }
     }

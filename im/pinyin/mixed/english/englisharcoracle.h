@@ -29,6 +29,9 @@ namespace pinyin {
 //                frequency tier (inside a tier: shortest completion first,
 //                then key) over a bounded prefix scan,
 //                matching the tier-driven completionEvidence scoring (§13).
+//                A completion emits its display surface only; the literal
+//                typed span is not mirrored as a second arc (only fully
+//                typed Exact/Canonical words keep the literal sibling).
 // Correction arcs (Batch 5) and user-lexicon arcs (Batch 4) are emitted by
 // separate oracles and merged downstream, keeping this oracle's job narrow.
 //
