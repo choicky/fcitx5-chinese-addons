@@ -22,10 +22,17 @@ namespace {
 
 enum class StrongPart { Complete, Prefix, Separator, Invalid };
 
+// LibIME defines a Shuangpin syllable as at most two keys; a longer span is
+// not a syllable, which release builds already conclude from the lookup miss.
+constexpr std::size_t kMaxShuangpinSyllableLength = 2;
+
 StrongPart classifyStrongPart(std::string_view part,
                               const libime::ShuangpinProfile *profile) {
     if (!part.empty() && part.front() == '\'') {
         return StrongPart::Separator;
+    }
+    if (profile && part.size() > kMaxShuangpinSyllableLength) {
+        return StrongPart::Invalid;
     }
     const auto syllables =
         profile ? libime::PinyinEncoder::shuangpinToSyllablesWithFuzzyFlags(
