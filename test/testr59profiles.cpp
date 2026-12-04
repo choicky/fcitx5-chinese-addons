@@ -807,6 +807,38 @@ void runSuite(Instance *instance) {
                             "(count=" + std::to_string(pageCompletions) + ")");
             }
 
+            // 8. R59 common developer/AI word restoration (v0.1.3-fusion.15):
+            // the curated allow-list words are typeable in Ziranma and full
+            // Pinyin, and do not surface Latin in the full-pinyin "women"
+            // head rows.
+            if (std::string_view(spec.label) == "FullPinyin" ||
+                std::string_view(spec.label) == "Ziranma") {
+                for (const char *word :
+                     {"merge", "server", "deploy", "commit", "prompt"}) {
+                    typeRaw(tf, uuid, ic, word);
+                    const auto cands = getCandidates(ic);
+                    const int idx = indexOf(cands, word);
+                    check(idx >= 0 && idx < 3,
+                          tag + word + " is in the top 3 (idx=" +
+                              std::to_string(idx) + ")");
+                }
+            }
+            if (std::string_view(spec.label) == "FullPinyin") {
+                typeRaw(tf, uuid, ic, "women");
+                const auto cands = getCandidates(ic);
+                bool latinInHead = false;
+                const int limit =
+                    std::min<int>(kPageSize, static_cast<int>(cands.size()));
+                for (int i = 0; i < limit; ++i) {
+                    if (hasAsciiLetter(cands[i])) {
+                        latinInHead = true;
+                        break;
+                    }
+                }
+                check(!latinInHead,
+                      tag + "women keeps no Latin candidate in its head rows");
+            }
+
             std::fprintf(stderr, "R59PROFILE %-16s checks=%d failures=%d\n",
                          spec.label, totalChecks - checksBeforeProfile,
                          totalFailures - failuresBeforeProfile);

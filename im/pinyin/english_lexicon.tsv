@@ -35,6 +35,7 @@ aeron	8	Aeron
 aeropex	8	Aeropex	
 aevo	8	Aevo	
 aftershokz	8	AfterShokz	
+agent	9	agent	t
 agi	8	AGI	
 ahk	8	AHK	
 ai	9	AI	t
@@ -54,6 +55,7 @@ alita	8	Alita
 almalinux	8	AlmaLinux	
 alphafold	8	AlphaFold	
 alphago	8	AlphaGo	
+alpine	9	alpine	t
 altman	8	Altman	
 amazon	9	Amazon	p
 amd	8	AMD	
@@ -87,6 +89,7 @@ april	8	April
 aptos	8	Aptos	
 aquarius	7	Aquarius	
 arbitrum	8	Arbitrum	
+arch	9	arch	t
 arduino	8	Arduino	
 aren't	8	aren't	
 argent	7	argent	
@@ -123,6 +126,7 @@ aws	9	AWS	t
 axure	8	Axure	
 azure	9	Azure	p
 backblaze	8	Backblaze	
+backend	9	backend	t
 backspace	8	backspace	
 baichuan	7	Baichuan	
 baidu	7	Baidu	
@@ -130,6 +134,7 @@ baiduspider	8	Baiduspider
 bandizip	8	Bandizip	
 barbecue	8	barbecue	
 bartender	8	Bartender	
+bash	9	bash	t
 bbc	8	BBC	
 bbq	8	BBQ	
 bbs	8	BBS	
@@ -159,6 +164,7 @@ bmw	8	BMW
 bonjour	8	Bonjour	
 braavos	8	Braavos	
 brackets	8	Brackets	
+branch	9	branch	t
 brazil	7	Brazil	
 brazilian	7	Brazilian	
 britain	7	Britain	
@@ -245,11 +251,13 @@ cip	9	CIP	t
 cisc	8	CISC	
 clamav	8	ClamAV	
 clang	8	Clang	
+clash	9	Clash	p
 clashx	8	ClashX	
 claude	9	Claude	p
 clawdbot	8	Clawdbot	
 cli	8	CLI	
 clickhouse	8	ClickHouse	
+client	9	client	t
 clion	8	CLion	
 cliproxyapi	8	CLIProxyAPI	
 clojure	8	Clojure	
@@ -290,10 +298,13 @@ coloros	8	ColorOS
 comate	8	Comate	
 comfyui	8	ComfyUI	
 command	8	command	
+commit	9	commit	t
 commonmark	8	CommonMark	
 comodo	8	Comodo	
+compose	9	compose	t
 compound	8	Compound	
 conda	9	Conda	p
+config	9	config	t
 confluence	7	Confluence	
 containerd	8	containerd	
 control	8	control	
@@ -316,6 +327,7 @@ cpt	9	CPT	t
 cpu	9	CPU	t
 cpython	8	CPython	
 crdroid	8	crDroid	
+cron	9	cron	t
 crossover	8	CrossOver	
 crud	8	CRUD	
 cryptomator	8	Cryptomator	
@@ -328,6 +340,7 @@ cto	9	CTO	t
 ctrl	8	Ctrl	
 cuda	8	CUDA	
 curio	8	Curio	
+cursor	9	cursor	t
 curve	8	Curve	
 cve	8	CVE	
 cwe	8	CWE	
@@ -356,6 +369,7 @@ ddp	9	DDP	t
 deadpool	8	Deadpool	
 debian	8	Debian	
 debuff	7	debuff	
+debug	9	debug	t
 december	8	December	
 deepin	8	deepin	
 deepl	8	DeepL	
@@ -368,6 +382,7 @@ denmark	7	Denmark
 deno	9	Deno	p
 depay	8	Depay	
 dependabot	8	Dependabot	
+deploy	9	deploy	t
 deribit	8	Deribit	
 desktop	7	Desktop	
 devonthink	8	DEVONthink	
@@ -432,6 +447,7 @@ easter	7	Easter
 ebpf	8	eBPF	
 echarts	8	ECharts	
 ecmascript	8	ECMAScript	
+edge	9	edge	t
 edutools	8	EduTools	
 efi	8	EFI	
 egpu	8	eGPU	
@@ -442,6 +458,8 @@ elasticsearch	8	Elasticsearch
 electron	8	Electron	
 elijah	8	Elijah	
 elon	8	Elon	
+emacs	9	Emacs	p
+embedding	9	embedding	t
 emoji	8	emoji	
 ems	8	EMS	
 endnote	8	Endnote	
@@ -512,11 +530,13 @@ finnish	7	Finnish
 firebase	9	Firebase	p
 firefox	9	Firefox	p
 flameshot	8	Flameshot	
+flask	9	Flask	p
 flatpak	8	Flatpak	
 flickr	8	Flickr	
 flink	8	Flink	
 flomo	8	flomo	
 floorp	8	Floorp	
+flutter	9	Flutter	p
 flyme	8	Flyme	
 flypy	8	flypy	
 fn	8	Fn	
@@ -526,12 +546,14 @@ fof	9	FOF	t
 fomo	8	FOMO	
 foobar	8	foobar	
 forecast	8	Forecast	
+fork	9	fork	t
 forklift	8	ForkLift	
 foss	8	FOSS	
 fpga	8	FPGA	
 france	7	France	
 french	7	French	
 friday	8	Friday	
+frontend	9	frontend	t
 frp	9	frp	t
 frundles	8	Frundles	
 ftir	8	FTIR	
@@ -560,6 +582,7 @@ gdpr	8	GDPR
 gecko	7	Gecko	
 geekbench	8	Geekbench	
 geeknote	8	GeekNote	
+gemini	9	Gemini	p
 geoip	8	GeoIP	
 geralt	8	Geralt	
 german	7	German	
@@ -611,6 +634,7 @@ gps	8	GPS
 gpt	9	GPT	t
 gpts	8	GPTs	
 gpu	9	GPU	t
+gradle	9	Gradle	p
 grafana	8	Grafana	
 graffle	8	Graffle	
 grammarly	7	Grammarly	
@@ -660,6 +684,7 @@ hebrew	7	Hebrew
 heil	8	heil	
 heisenberg	7	Heisenberg	
 hell	8	hell	
+helm	9	Helm	p
 helvetica	8	Helvetica	
 heptabase	8	Heptabase	
 here's	8	here's	
@@ -787,6 +812,7 @@ iso	8	ISO
 israel	7	Israel	
 israeli	7	Israeli	
 issn	8	ISSN	
+issue	9	issue	t
 istat	8	iStat	
 it'd	8	it'd	
 it'll	8	it'll	
@@ -806,6 +832,7 @@ jdk	8	JDK
 jediswap	8	JediSwap	
 jekyll	8	Jekyll	
 jellyfin	9	Jellyfin	p
+jenkins	9	Jenkins	p
 jenny	7	Jenny	
 jetbrains	8	JetBrains	
 jinja	8	Jinja	
@@ -825,6 +852,7 @@ june	8	June
 jupiter	7	Jupiter	
 jupyter	9	Jupyter	p
 jvm	8	JVM	
+kafka	9	Kafka	p
 kaleidoscope	8	Kaleidoscope	
 karabiner	8	Karabiner	
 katex	8	KaTeX	
@@ -842,6 +870,7 @@ keypirinha	8	Keypirinha
 keysym	8	keysym	
 keysyms	8	keysyms	
 kfc	8	KFC	
+kimi	9	Kimi	p
 kinect	8	Kinect	
 kioxia	8	KIOXIA	
 klei	8	Klei	
@@ -909,12 +938,14 @@ llvm	8	LLVM
 lmao	8	LMAO	
 lmarena	8	LMArena	
 lobehub	8	LobeHub	
+localhost	9	localhost	t
 localization	8	localization	
 lockscreen	8	LockScreen	
 lof	9	LOF	t
 logseq	8	Logseq	
 loki	8	Loki	
 lol	8	LOL	
+lora	9	LoRA	t
 lpr	9	LPR	t
 lsp	8	LSP	
 lts	8	LTS	
@@ -946,6 +977,7 @@ maple	7	Maple
 mappa	8	MAPPA	
 march	8	March	
 mariadb	8	MariaDB	
+markdown	9	Markdown	p
 markmywords	8	MarkMyWords	
 mars	7	Mars	
 marsedit	8	MarsEdit	
@@ -972,6 +1004,7 @@ meilisearch	8	Meilisearch
 meituan	7	Meituan	
 melvor	8	Melvor	
 memcached	8	Memcached	
+merge	9	merge	t
 messari	8	Messari	
 messenger	8	Messenger	
 meta	8	Meta	
@@ -992,6 +1025,7 @@ minions	8	Minions
 mips	8	MIPS	
 mirtle	8	Mirtle	
 misswarmj	8	MissWarmJ	
+mistral	9	Mistral	p
 mit	8	MIT	
 mitm	8	MitM	
 miui	8	MIUI	
@@ -1045,6 +1079,7 @@ namecheap	8	NameCheap
 namesilo	8	NameSilo	
 nas	8	NAS	
 nasa	8	NASA	
+nat	9	NAT	t
 nato	8	NATO	
 navicat	8	Navicat	
 nba	8	NBA	
@@ -1101,12 +1136,14 @@ nust	8	Nust
 nuxt	8	Nuxt	
 nvalt	8	nvALT	
 nvdia	8	Nvdia	
+nvidia	9	NVIDIA	p
 nvim	8	Nvim	
 nvm	8	nvm	
 nvme	8	NVMe	
 o'reilly	8	O'Reilly	
 oauth	8	OAuth	
 obs	9	OBS	t
+obsidian	9	Obsidian	p
 oc	8	OC	
 ocaml	8	OCaml	
 oceanbase	8	OceanBase	
@@ -1201,6 +1238,7 @@ pdfs	8	PDFs
 pe	9	PE	t
 pentium	8	Pentium	
 permute	8	Permute	
+perplexity	9	Perplexity	p
 perplexityai	7	PerplexityAI	
 personalization	8	personalization	
 pgsql	8	pgSQL	
@@ -1252,6 +1290,7 @@ portuguese	7	Portuguese
 postgres	8	Postgres	
 postgresql	8	PostgreSQL	
 posthog	8	PostHog	
+postman	9	Postman	p
 potplayer	8	PotPlayer	
 powerpack	8	PowerPack	
 powerpoint	9	PowerPoint	p
@@ -1267,6 +1306,7 @@ printscreen	8	PrintScreen
 privoxy	8	Privoxy	
 prometheus	8	Prometheus	
 promotee	8	Promotee	
+prompt	9	prompt	t
 protobuf	8	protobuf	
 protonmail	8	ProtonMail	
 proxifier	8	Proxifier	
@@ -1277,8 +1317,10 @@ ps	8	PS
 ptal	8	PTAL	
 pua	8	PUA	
 pubg	8	PUBG	
+pull	9	pull	t
 pulumi	8	Pulumi	
 puppeteer	8	Puppeteer	
+push	9	push	t
 put	9	Put	t
 putty	8	PuTTY	
 pve	8	PVE	
@@ -1305,6 +1347,7 @@ qwen	9	Qwen	p
 qwert	8	QWERT	
 qwik	8	Qwik	
 rabbitmq	8	RabbitMQ	
+rag	9	RAG	t
 ram	9	RAM	t
 raycast	8	Raycast	
 raydium	8	Raydium	
@@ -1338,6 +1381,7 @@ rft	8	RFT
 rhel	8	RHEL	
 rho	8	rho	
 ricoh	8	Ricoh	
+rime	9	Rime	p
 rimworld	8	RimWorld	
 rion	8	RION	
 risc	8	RISC	
@@ -1395,6 +1439,7 @@ seo	8	SEO
 september	8	September	
 sequelize	8	Sequelize	
 sequoia	8	Sequoia	
+server	9	server	t
 servercat	8	ServerCat	
 serverless	8	serverless	
 setapp	8	Setapp	
@@ -1457,6 +1502,7 @@ speedtest	8	Speedtest
 spiritfarer	8	Spiritfarer	
 spongebob	8	SpongeBob	
 spotify	8	Spotify	
+spring	9	spring	t
 sql	9	SQL	t
 sqlalchemy	8	SQLAlchemy	
 sqlite	8	SQLite	
@@ -1490,12 +1536,14 @@ surface	7	Surface
 surrealdb	8	SurrealDB	
 sushiswap	8	SushiSwap	
 suv	8	SUV	
+svelte	9	Svelte	p
 svg	8	SVG	
 svn	8	SVN	
 swagger	8	Swagger	
 swede	7	Swede	
 sweden	7	Sweden	
 swedish	7	Swedish	
+swift	9	swift	t
 swiftui	8	SwiftUI	
 swiss	7	Swiss	
 switch	7	Switch	
@@ -1568,6 +1616,7 @@ todesk	8	ToDesk
 todo	8	TODO	
 todoist	8	Todoist	
 toefl	8	TOEFL	
+token	9	token	t
 tokeninsight	8	TokenInsight	
 tokenizer	8	tokenizer	
 toml	8	TOML	
@@ -1577,10 +1626,12 @@ tpu	9	TPU	t
 tradingview	8	TradingView	
 trae	8	Trae	
 traefik	8	traefik	
+transformer	9	transformer	t
 translation	8	translation	
 trello	8	Trello	
 tricore	8	TriCore	
 trime	8	Trime	
+trojan	9	Trojan	p
 truenas	9	TrueNAS	p
 tts	9	TTS	t
 tuesday	8	Tuesday	
@@ -1664,6 +1715,7 @@ vimscript	8	Vimscript
 vimscripts	7	Vimscripts	
 virgo	7	Virgo	
 virtualbox	8	VirtualBox	
+vite	9	Vite	p
 vitepress	8	VitePress	
 vitess	8	Vitess	
 vitest	8	Vitest	
@@ -1707,6 +1759,7 @@ webcatalog	8	WebCatalog
 webcore	8	WebCore	
 webdav	8	WebDAV	
 webgpu	8	WebGPU	
+webhook	9	webhook	t
 webkit	8	WebKit	
 weblogic	8	WebLogic	
 webm	8	WebM	
@@ -1727,6 +1780,7 @@ whatcha	8	whatcha
 whatsapp	9	WhatsApp	p
 when's	8	when's	
 where's	8	where's	
+whisper	9	whisper	t
 who's	8	who's	
 why's	8	why's	
 wick	7	wick	
@@ -1786,6 +1840,7 @@ xtrafinder	8	XtraFinder
 yahoo	8	Yahoo	
 yaml	8	YAML	
 yandex	8	Yandex	
+yarn	9	yarn	t
 you'd	8	you'd	
 you'll	8	you'll	
 you're	8	you're	
