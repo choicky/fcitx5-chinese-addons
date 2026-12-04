@@ -758,6 +758,17 @@ void runSuite(Instance *instance) {
                           std::to_string(literal) + ")");
             }
 
+            // A whole-raw capitalized typo is a Correction: it stays Behind
+            // under the whole-word rule and must not lead.
+            {
+                typeRaw(tf, uuid, ic, "Githbu");
+                const auto cands = getCandidates(ic);
+                const int idx = indexOf(cands, "GitHub");
+                check(idx != 0,
+                      tag + "whole-raw correction Githbu does not lead (idx=" +
+                          std::to_string(idx) + ")");
+            }
+
             // R6: a prefix with two lexicon completions (google/googlebot)
             // leads with only the first; the rest are Behind.
             {

@@ -190,6 +190,11 @@ MixedPlacement classifyMixedPlacement(
             }
             return MixedPlacement::Lead;
         }
+        if (provenance != pinyin::CandidateProvenance::Completion) {
+            // A whole-raw Correction (and anything else) stays Behind, as the
+            // rule states; only a Completion falls through to R3 below.
+            return MixedPlacement::Behind;
+        }
         // R5: a whole-raw Completion is R3 with an empty Chinese head; fall
         // through to the shared R3 predicate below rather than deciding here.
     }
