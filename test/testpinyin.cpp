@@ -3754,11 +3754,11 @@ void testMixedInsertionCapFusion11(Instance *instance) {
                              w[static_cast<std::size_t>(latinIdx[k])].c_str());
             }
             std::fprintf(stderr, "\n");
-            // R59 retired the bounded insertion cap: lowercase 2-3 letter
-            // English segments inside a longer input (such as "ui" inside
-            // "uiji") are dropped rather than fused.
+            // R59 retired the bounded insertion cap: per classifyMixedPlacement,
+            // lowercase 1-3 letter English segments inside a longer input (such
+            // as "ui" inside "uiji") are dropped rather than fused.
             FCITX_ASSERT(latinIdx.empty())
-                << "MIXEDCAP FAIL: R59 should drop lowercase 2-3 letter fused "
+                << "MIXEDCAP FAIL: R59 should drop lowercase 1-3 letter fused "
                    "English segments in raw=uiji (latin count="
                 << latinIdx.size() << ")";
         }

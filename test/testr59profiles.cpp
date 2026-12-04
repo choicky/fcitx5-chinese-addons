@@ -303,6 +303,7 @@ void runSuite(Instance *instance) {
             RawConfig cfg;
             cfg.setValueByPath("PageSize", std::to_string(kPageSize));
             cfg.setValueByPath("VAsQuickphrase", "False");
+            cfg.setValueByPath("SpellEnabled", "True");
             cfg.setValueByPath("Fuzzy/Correction", "None");
             cfg.setValueByPath("ShuangpinProfile", spec.configValue);
             pinyin->setConfig(cfg);
@@ -318,7 +319,20 @@ void runSuite(Instance *instance) {
                         spec.builtin);
                 }
             }
+            const int checksBeforeProfile = totalChecks;
+            const int failuresBeforeProfile = totalFailures;
             const std::string tag = std::string("[") + spec.label + "] ";
+
+            // 0. Basic single-syllable sanity: le -> 了 on page 1.
+            {
+                const std::string leKeys = encodeSyllables({"le"}, sp.get());
+                typeRaw(tf, uuid, ic, leKeys);
+                const auto cands = getCandidates(ic);
+                const int idx = indexOf(cands, "了");
+                check(idx >= 0 && idx < kPageSize,
+                      tag + "了 (" + leKeys + ") on page 1 (idx=" +
+                          std::to_string(idx) + ")");
+            }
 
             // 1. Owner examples: intended word on page 1, no fused candidate on page 1.
             for (const auto &ow : ownerWords) {
@@ -404,11 +418,14 @@ void runSuite(Instance *instance) {
                           std::to_string(idx) + ")");
             }
 
-            // 4. 我想买iPhone (wo xiang mai + iphone) keeps a page-1 fused candidate.
+            // 4. 我想买iPhone (wo xiang mai + iphone) keeps a page-1 fused
+            //    candidate; partial completion wo xiang mai + ipho gives
+            //    我想买iPhone at index <= 1 (R3); wo xiang mai + iph gives no
+            //    page-1 fused candidate containing iPhone (R1).
             {
-                const std::string keys =
-                    encodeSyllables({"wo", "xiang", "mai"}, sp.get()) +
-                    "iphone";
+                const std::string prefixKeys =
+                    encodeSyllables({"wo", "xiang", "mai"}, sp.get());
+                const std::string keys = prefixKeys + "iphone";
                 typeRaw(tf, uuid, ic, keys);
                 const auto cands = getCandidates(ic);
                 bool hasIphoneFused = false;
@@ -424,28 +441,148 @@ void runSuite(Instance *instance) {
                 check(hasIphoneFused,
                       tag + "我想买iPhone (" + keys +
                           ") keeps a page-1 fused candidate");
-            }
 
-            // 5. interesting gives no English candidate (neither "interesting"
-            //    nor "Interesting" nor any whole-raw English candidate).
-            {
-                typeRaw(tf, uuid, ic, "interesting");
-                const auto cands = getCandidates(ic);
-                const bool hasInteresting =
-                    indexOf(cands, "interesting") >= 0 ||
-                    indexOf(cands, "Interesting") >= 0;
-                bool hasWholeEnglish = false;
-                for (const auto &c : cands) {
-                    if (c.size() >= 2 && !hasHan(c) && hasAsciiLetter(c)) {
-                        hasWholeEnglish = true;
-                        std::fprintf(stderr,
-                                     "  unexpected whole-English for %sinteresting: %s\n",
-                                     tag.c_str(), c.c_str());
+                // R3: 4-letter final completion (ipho) -> 我想买iPhone at index <= 1.
+                const std::string iphoKeys = prefixKeys + "ipho";
+                typeRaw(tf, uuid, ic, iphoKeys);
+                const auto iphoCands = getCandidates(ic);
+                const int iphoIdx = indexOf(iphoCands, "我想买iPhone");
+                if (iphoIdx < 0 || iphoIdx > 1) {
+                    std::fprintf(stderr, "  page-1 for %s%s:\n", tag.c_str(),
+                                 iphoKeys.c_str());
+                    const int lim = std::min<int>(
+                        kPageSize, static_cast<int>(iphoCands.size()));
+                    for (int i = 0; i < lim; ++i) {
+                        std::fprintf(stderr, "    [%d] %s\n", i,
+                                     iphoCands[i].c_str());
+                    }
+                }
+                check(iphoIdx >= 0 && iphoIdx <= 1,
+                      tag + "我想买iPhone (" + iphoKeys +
+                          ") at index <= 1 (idx=" + std::to_string(iphoIdx) +
+                          ")");
+
+                // R1: 3-letter lowercase segment (iph) -> no page-1 fused
+                // candidate containing iPhone.
+                const std::string iphKeys = prefixKeys + "iph";
+                typeRaw(tf, uuid, ic, iphKeys);
+                const auto iphCands = getCandidates(ic);
+                bool iphFusedIphone = false;
+                const int iphLimit =
+                    std::min<int>(kPageSize, static_cast<int>(iphCands.size()));
+                for (int i = 0; i < iphLimit; ++i) {
+                    if (isFusedCandidate(iphCands[i]) &&
+                        iphCands[i].find("iPhone") != std::string::npos) {
+                        iphFusedIphone = true;
                         break;
                     }
                 }
-                check(!hasInteresting && !hasWholeEnglish,
-                      tag + "interesting gives no English candidate");
+                if (iphFusedIphone) {
+                    std::fprintf(stderr, "  page-1 for %s%s:\n", tag.c_str(),
+                                 iphKeys.c_str());
+                    for (int i = 0; i < iphLimit; ++i) {
+                        std::fprintf(stderr, "    [%d] %s\n", i,
+                                     iphCands[i].c_str());
+                    }
+                }
+                check(!iphFusedIphone,
+                      tag + "wo xiang mai + iph (" + iphKeys +
+                          ") has no page-1 fused candidate containing iPhone");
+            }
+
+            // 5. Non-lexicon lowercase words (interesting, umbrella, vacation):
+            //    - Full Pinyin (and Shuangpin profiles where the leading letter
+            //      is not a valid initial, e.g. Ziguang 'v', ABC 'i'/'u', where
+            //      upstream LowerCaseMatchLetter emits classical single-letter
+            //      candidates): complete candidate list with SpellEnabled=True
+            //      must be byte-identical to SpellEnabled=False (mixed layer
+            //      adds nothing anywhere), and no candidate in the whole list
+            //      for `interesting` starts with "Intel" (R2).
+            //    - All other Shuangpin profile/word pairs: page 1 contains no
+            //      fused candidate (Han + ASCII letter) and no ASCII-only
+            //      candidate of any length.
+            {
+                const std::vector<const char *> nonLexWords = {
+                    "interesting", "umbrella", "vacation"};
+                for (const char *word : nonLexWords) {
+                    const bool classicalLetterFallback =
+                        !spec.isShuangpin ||
+                        (sp && !sp->validInitial().contains(word[0]));
+                    if (classicalLetterFallback) {
+                        typeRaw(tf, uuid, ic, word);
+                        const auto withSpell = getCandidates(ic);
+
+                        RawConfig offCfg = cfg;
+                        offCfg.setValueByPath("SpellEnabled", "False");
+                        pinyin->setConfig(offCfg);
+                        typeRaw(tf, uuid, ic, word);
+                        const auto withoutSpell = getCandidates(ic);
+
+                        // Restore SpellEnabled=True for subsequent checks.
+                        pinyin->setConfig(cfg);
+
+                        const bool identical = (withSpell == withoutSpell);
+                        if (!identical) {
+                            std::fprintf(stderr,
+                                         "  MISMATCH %s%s SpellEnabled=True (%zu) vs False (%zu)\n",
+                                         tag.c_str(), word, withSpell.size(),
+                                         withoutSpell.size());
+                            for (std::size_t i = 0; i < withSpell.size(); ++i) {
+                                std::fprintf(stderr, "    True [%zu] %s\n", i,
+                                             withSpell[i].c_str());
+                            }
+                            for (std::size_t i = 0; i < withoutSpell.size();
+                                 ++i) {
+                                std::fprintf(stderr, "    False[%zu] %s\n", i,
+                                             withoutSpell[i].c_str());
+                            }
+                        }
+                        check(identical,
+                              tag + word +
+                                  " SpellEnabled=True is byte-identical to SpellEnabled=False");
+
+                        if (!spec.isShuangpin &&
+                            std::string_view(word) == "interesting") {
+                            bool hasIntelPrefix = false;
+                            for (const auto &c : withSpell) {
+                                if (c.rfind("Intel", 0) == 0) {
+                                    hasIntelPrefix = true;
+                                    std::fprintf(stderr,
+                                                 "  unexpected Intel* in %sinteresting: %s\n",
+                                                 tag.c_str(), c.c_str());
+                                }
+                            }
+                            check(!hasIntelPrefix,
+                                  tag + "interesting has no Intel* candidate anywhere in list");
+                        }
+                    } else {
+                        typeRaw(tf, uuid, ic, word);
+                        const auto cands = getCandidates(ic);
+                        bool badPage1 = false;
+                        const int limit = std::min<int>(
+                            kPageSize, static_cast<int>(cands.size()));
+                        for (int i = 0; i < limit; ++i) {
+                            const bool asciiOnly =
+                                !cands[i].empty() && !hasHan(cands[i]) &&
+                                hasAsciiLetter(cands[i]);
+                            if (isFusedCandidate(cands[i]) || asciiOnly) {
+                                badPage1 = true;
+                                break;
+                            }
+                        }
+                        if (badPage1) {
+                            std::fprintf(stderr, "  page-1 for %s%s:\n",
+                                         tag.c_str(), word);
+                            for (int i = 0; i < limit; ++i) {
+                                std::fprintf(stderr, "    [%d] %s\n", i,
+                                             cands[i].c_str());
+                            }
+                        }
+                        check(!badPage1,
+                              tag + word +
+                                  " has no fused or ASCII-only candidate on page 1");
+                    }
+                }
             }
 
             // 6. T恤 is offered; removed term 红Buff is not.
@@ -506,7 +643,9 @@ void runSuite(Instance *instance) {
                 }
             }
 
-            std::fprintf(stderr, "R59PROFILE %s done\n", spec.label);
+            std::fprintf(stderr, "R59PROFILE %-16s checks=%d failures=%d\n",
+                         spec.label, totalChecks - checksBeforeProfile,
+                         totalFailures - failuresBeforeProfile);
         }
 
         // 7. System phrase lookup does not misfire across profiles:
