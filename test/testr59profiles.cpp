@@ -643,6 +643,159 @@ void runSuite(Instance *instance) {
                 }
             }
 
+            // 7. R59 round 3 (R5/R6/R7/R8) at the product path.
+            // A two-letter abbreviation whose letters are also a complete
+            // reading under the active profile yields to Chinese when typed
+            // lowercase (R8); the uppercase form still leads.
+            auto isCompleteTwoLetter = [&](const std::string &raw) {
+                if (!spec.isShuangpin) {
+                    // Under full pinyin only "ai" is a complete 2-letter
+                    // reading among {ip, ai}.
+                    return raw == "ai";
+                }
+                return sp && sp->table().find(raw) != sp->table().end();
+            };
+            for (const std::string &raw :
+                 {std::string("ip"), std::string("ai")}) {
+                if (!isCompleteTwoLetter(raw)) {
+                    continue;
+                }
+                std::string upper = raw;
+                for (auto &ch : upper) {
+                    ch = static_cast<char>(
+                        std::toupper(static_cast<unsigned char>(ch)));
+                }
+                typeRaw(tf, uuid, ic, raw);
+                const auto lowerCands = getCandidates(ic);
+                const int lowerIdx = indexOf(lowerCands, raw);
+                const int canonIdx = indexOf(lowerCands, upper);
+                check((lowerIdx < 0 || lowerIdx >= kPageSize) &&
+                          (canonIdx < 0 || canonIdx >= kPageSize),
+                      tag + "R8 " + raw +
+                          " (complete reading) has no English candidate on page 1");
+                typeRaw(tf, uuid, ic, upper);
+                const int upperIdx = indexOf(getCandidates(ic), upper);
+                check(upperIdx >= 0 && upperIdx < kPageSize,
+                      tag + "R8 uppercase " + upper + " is offered on page 1 (idx=" +
+                          std::to_string(upperIdx) + ")");
+            }
+
+            // R5: a whole-raw lowercase Completion of >= 4 letters leads;
+            // R7: it does not emit a lowercase literal sibling.
+            {
+                typeRaw(tf, uuid, ic, "ipho");
+                const auto cands = getCandidates(ic);
+                const int idx = indexOf(cands, "iPhone");
+                check(idx >= 0 && idx <= 1,
+                      tag + "ipho iPhone at index <= 1 (idx=" +
+                          std::to_string(idx) + ")");
+                const int literal = indexOf(cands, "iphone");
+                check(literal < 0 || literal >= kPageSize,
+                      tag + "ipho has no lowercase iphone on page 1 (idx=" +
+                          std::to_string(literal) + ")");
+            }
+            {
+                typeRaw(tf, uuid, ic, "iph");
+                const auto cands = getCandidates(ic);
+                const int idx = indexOf(cands, "iPhone");
+                check(idx < 0 || idx == static_cast<int>(cands.size()) - 1,
+                      tag + "iph iPhone is Behind every classical candidate "
+                            "(idx=" + std::to_string(idx) + ")");
+                // A Behind candidate can only be kept off page 1 when the
+                // classical list fills a page by itself. Full Pinyin and ABC
+                // leave four letter-fallback candidates for "iph", so the
+                // Behind iPhone is the fifth visible entry there.
+                check(idx < 0 || idx >= kPageSize ||
+                          static_cast<int>(cands.size()) <= kPageSize,
+                      tag + "iph has no iPhone on page 1 when the page is full "
+                            "(idx=" + std::to_string(idx) + ")");
+                const int literal = indexOf(cands, "iphone");
+                check(literal < 0 || literal >= kPageSize,
+                      tag + "iph has no lowercase iphone on page 1 (idx=" +
+                          std::to_string(literal) + ")");
+            }
+
+            // R7: a Completion does not mirror the typed lowercase literal;
+            // an Exact/Canonical word still does (chatgpt below).
+            for (const char *raw : {"chat", "chatg", "chatgp"}) {
+                typeRaw(tf, uuid, ic, raw);
+                const auto cands = getCandidates(ic);
+                const int idx = indexOf(cands, "ChatGPT");
+                check(idx >= 0 && idx <= 1,
+                      tag + raw + " ChatGPT at index <= 1 (idx=" +
+                          std::to_string(idx) + ")");
+                const int literal = indexOf(cands, "chatgpt");
+                check(literal < 0 || literal >= kPageSize,
+                      tag + raw + " has no lowercase chatgpt on page 1 (idx=" +
+                          std::to_string(literal) + ")");
+            }
+            {
+                typeRaw(tf, uuid, ic, "chatgpt");
+                const auto cands = getCandidates(ic);
+                const int canon = indexOf(cands, "ChatGPT");
+                const int literal = indexOf(cands, "chatgpt");
+                check(canon >= 0 && canon < kPageSize && literal >= 0 &&
+                          literal < kPageSize,
+                      tag + "chatgpt keeps ChatGPT and chatgpt on page 1 (idx=" +
+                          std::to_string(canon) + "," +
+                          std::to_string(literal) + ")");
+            }
+
+            // R3/R5/R7 with a Chinese head: 我想买iPhone leads and has no
+            // lowercase literal.
+            {
+                const std::string prefixKeys =
+                    encodeSyllables({"wo", "xiang", "mai"}, sp.get());
+                typeRaw(tf, uuid, ic, prefixKeys + "ipho");
+                const auto cands = getCandidates(ic);
+                const int idx = indexOf(cands, "我想买iPhone");
+                check(idx >= 0 && idx <= 1,
+                      tag + "wo+ipho 我想买iPhone at index <= 1 (idx=" +
+                          std::to_string(idx) + ")");
+                const int literal = indexOf(cands, "我想买iphone");
+                check(literal < 0 || literal >= kPageSize,
+                      tag + "wo+ipho has no 我想买iphone on page 1 (idx=" +
+                          std::to_string(literal) + ")");
+            }
+
+            // R6: a prefix with two lexicon completions (google/googlebot)
+            // leads with only the first; the rest are Behind.
+            {
+                typeRaw(tf, uuid, ic, "goog");
+                const auto cands = getCandidates(ic);
+                auto isGoogCompletion = [](const std::string &text) {
+                    static constexpr std::string_view prefix = "goog";
+                    if (text.size() <= prefix.size() || hasHan(text)) {
+                        return false;
+                    }
+                    for (std::size_t i = 0; i < prefix.size(); ++i) {
+                        if (std::tolower(static_cast<unsigned char>(text[i])) !=
+                            prefix[i]) {
+                            return false;
+                        }
+                    }
+                    return hasAsciiLetter(text);
+                };
+                int totalCompletions = 0;
+                int pageCompletions = 0;
+                for (std::size_t i = 0; i < cands.size(); ++i) {
+                    if (!isGoogCompletion(cands[i])) {
+                        continue;
+                    }
+                    ++totalCompletions;
+                    if (static_cast<int>(i) < kPageSize) {
+                        ++pageCompletions;
+                    }
+                }
+                check(totalCompletions >= 2,
+                      tag + "goog precondition: at least two completions in the "
+                            "list (count=" + std::to_string(totalCompletions) +
+                          ")");
+                check(pageCompletions <= 1,
+                      tag + "goog has at most one completion on page 1 "
+                            "(count=" + std::to_string(pageCompletions) + ")");
+            }
+
             std::fprintf(stderr, "R59PROFILE %-16s checks=%d failures=%d\n",
                          spec.label, totalChecks - checksBeforeProfile,
                          totalFailures - failuresBeforeProfile);
