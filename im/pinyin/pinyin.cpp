@@ -191,8 +191,8 @@ enum class MixedPlacement { Drop, Behind, Lead };
 // True when raw[0, end) parses into complete syllables (and optional
 // apostrophe separators) with no trailing partial syllable under the active
 // profile (full pinyin has variable-length syllables; Shuangpin uses the
-// active ShuangpinProfile). This is the boundary an English segment must start
-// on for rule (b).
+// active ShuangpinProfile in Shuangpin). This is the boundary an English
+// segment must start on for classifyMixedPlacement's lowercase lead rule.
 bool isCompletePinyinPrefix(
     std::string_view raw, std::size_t end, bool shuangpin,
     const std::shared_ptr<const libime::ShuangpinProfile> &profile) {
@@ -243,26 +243,39 @@ bool spanHasUppercase(std::string_view raw, std::size_t begin,
 }
 
 // R59 admission rule, the single place a mixed candidate's placement is
-// decided (owner decision 2026-12-03). `rawHasChineseReading` is the
-// classical decoder's statement that the whole raw is also a Chinese
-// reading; it only moves the lead region one slot to the right.
-//   * a candidate whose English segment was typed entirely lowercase and is
-//     two or three letters inside a longer input never forms a fused
-//     candidate (Drop);
-//   * a candidate leads when the user typed its English letters with
-//     uppercase, or when its single lowercase English segment is at least
-//     four letters, is a lexicon hit (Exact/Canonical), and starts on a
-//     complete syllable boundary;
-//   * a whole-raw single English word leads when it is a lexicon hit;
-//   * every other fused candidate goes behind the classical list.
-// Lead candidates are ordered by the unified ranker; the caller assigns
-// slots in pool order.
+// decided (owner decisions 2026-12-03 and 2026-12-04).
+// Inputs: `cand` (composed mixed candidate), `raw` (uncommitted input),
+// `shuangpin` and `profile` (active input mode and ShuangpinProfile).
+// Output: `Lead` (front region in ranker order; the caller shifts the lead
+// region by 1 slot when the whole raw is also a strong Chinese reading),
+// `Behind` (after all classical candidates), or `Drop` (omitted).
+// Rules:
+//   * system phrases (Phrase provenance) always Lead;
+//   * a whole-raw single English word Leads when it is a lexicon hit
+//     (Exact/Canonical) and goes Behind otherwise;
+//   * Drop any fused candidate containing a lowercase English segment of 1–3
+//     letters inside a longer raw (R1);
+//   * Drop any fused candidate containing a Completion-provenance English
+//     segment that does not end at the end of the raw (whatever its case), or
+//     a lowercase Correction-provenance English segment that does not end at
+//     the end of the raw (R2);
+//   * Lead when any English segment was typed with uppercase;
+//   * Lead when a fused candidate's single lowercase English segment has at
+//     least 4 typed letters, starts on a complete syllable boundary under the
+//     active profile, and is either Exact/Canonical or a final-segment
+//     Completion ending at the end of the raw whose typed span is not itself
+//     a single complete pinyin syllable (R3 — e.g. `woxiangmaiipho` /
+//     `woxdmlipho` leads, while `zhishichanquan` does not complete `quan` to
+//     `Quantumult` on page 1);
+//   * every other candidate goes Behind.
+// Note: in full pinyin (and in Shuangpin profiles where a leading letter is
+// not a valid initial), single-letter candidates for leading i/u/v (such as
+// I南特热水听 and I) come from upstream LowerCaseMatchLetter (LibIME's
+// classical decoder) and are outside this mixed admission rule.
 MixedPlacement classifyMixedPlacement(
     const pinyin::UnifiedCandidate &cand, std::string_view raw,
     bool shuangpin,
-    const std::shared_ptr<const libime::ShuangpinProfile> &profile,
-    bool rawHasChineseReading) {
-    (void)rawHasChineseReading;
+    const std::shared_ptr<const libime::ShuangpinProfile> &profile) {
     const auto pairs = std::min(cand.sources.size(), cand.alignment.size());
     std::size_t englishCount = 0;
     std::size_t englishIndex = 0;
@@ -303,9 +316,20 @@ MixedPlacement classifyMixedPlacement(
             continue;
         }
         const auto length = end - begin;
-        if (length >= 2 && length <= 3 && raw.size() > length &&
-            !spanHasUppercase(raw, begin, end)) {
+        const bool hasUpper = spanHasUppercase(raw, begin, end);
+        if (length >= 1 && length <= 3 && raw.size() > length && !hasUpper) {
             return MixedPlacement::Drop;
+        }
+        if (i < cand.provenances.size()) {
+            const auto provenance = cand.provenances[i];
+            if (provenance == pinyin::CandidateProvenance::Completion &&
+                end != raw.size()) {
+                return MixedPlacement::Drop;
+            }
+            if (provenance == pinyin::CandidateProvenance::Correction &&
+                end != raw.size() && !hasUpper) {
+                return MixedPlacement::Drop;
+            }
         }
     }
     for (std::size_t i = 0; i < pairs; ++i) {
@@ -321,9 +345,17 @@ MixedPlacement classifyMixedPlacement(
         const auto begin = cand.alignment[englishIndex].rawBegin;
         const auto end = cand.alignment[englishIndex].rawEnd;
         const auto provenance = cand.provenances[englishIndex];
+        const bool isExactOrCanonical =
+            provenance == pinyin::CandidateProvenance::Exact ||
+            provenance == pinyin::CandidateProvenance::Canonical;
+        const bool isFinalCompletion =
+            provenance == pinyin::CandidateProvenance::Completion &&
+            end == raw.size() && englishIndex + 1 == pairs &&
+            classifyStrongPart(raw.substr(begin, end - begin),
+                               shuangpin ? profile.get() : nullptr) !=
+                StrongPart::Complete;
         if (end >= begin && end - begin >= 4 &&
-            (provenance == pinyin::CandidateProvenance::Exact ||
-             provenance == pinyin::CandidateProvenance::Canonical) &&
+            (isExactOrCanonical || isFinalCompletion) &&
             isCompletePinyinPrefix(raw, begin, shuangpin, profile)) {
             return MixedPlacement::Lead;
         }
@@ -900,18 +932,7 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
                 pyBeforeCursor, *mixedChineseOracle_, *mixedEnglishOracle_,
                 hanResolver, m2pSearch.get(), mixedPhraseTable_.get(),
                 mixedChineseOracle_.get());
-            // R59 admission and placement (owner decision 2026-12-03).
-            // One function classifies each mixed candidate. A fused candidate
-            // is admitted to the front region only when (a) the user typed its
-            // English letters with uppercase, or (b) its single English
-            // segment is a lowercase lexicon word of at least four letters
-            // starting on a complete pinyin syllable boundary. A lowercase
-            // English segment of two or three letters inside a longer input
-            // never forms a fused candidate. A pure English candidate for a
-            // raw that is exactly one English word is offered after the first
-            // Chinese candidate when the raw is also a Chinese reading, and
-            // first when it is not. Admitted candidates take front slots in
-            // the unified ranker's order; no row is reserved per class.
+            // R59 admission and placement: see classifyMixedPlacement above.
             const bool strongChinese =
                 isStrongChinese(pyBeforeCursor, context.useShuangpin(),
                                 ime_->shuangpinProfile());
@@ -946,7 +967,7 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
                 }
                 const auto placement = classifyMixedPlacement(
                     cand, pyBeforeCursor, context.useShuangpin(),
-                    ime_->shuangpinProfile(), strongChinese);
+                    ime_->shuangpinProfile());
                 if (placement == MixedPlacement::Drop) {
                     continue;
                 }
