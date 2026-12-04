@@ -7,6 +7,7 @@ set(PINYIN_SOURCES
     pinyinenginefactory.cpp
     mixed/mixedcompositionstate.cpp
     mixed/mixedsegmentation.cpp
+    mixed/placement.cpp
     mixed/segmentcomposer.cpp
     mixed/unifiedranker.cpp
     mixed/rewriter.cpp

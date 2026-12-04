@@ -720,14 +720,16 @@ int main() {
             if (a.provenance == CandidateProvenance::Completion &&
                 a.rawEnd - a.rawBegin == 4) {
                 ++fullSpanCompletions;
-                if (a.resolvedOutput == "apple") {
+                // R7: a completion carries its display surface only; the
+                // lowercase literal sibling is no longer emitted.
+                if (a.resolvedOutput == "Apple") {
                     appleReachable = true;
                 }
             }
         }
         std::fprintf(stderr,
                      "  completion fan-out on prefix \"appl\" (span 4): "
-                     "%zu (cap 4), apple reachable=%s\n",
+                     "%zu (cap 4), Apple reachable=%s\n",
                      fullSpanCompletions, appleReachable ? "OK" : "MISS");
         check(fullSpanCompletions <= 4,
               "production lexicon: completion fan-out bounded per span");
