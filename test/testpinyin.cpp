@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fcitx-config/rawconfig.h>
+#include <fcitx-utils/connectableobject.h>
 #include <fcitx-utils/event.h>
 #include <fcitx-utils/eventdispatcher.h>
 #include <fcitx-utils/eventloopinterface.h>
@@ -55,6 +56,7 @@ std::unique_ptr<EventSourceTime> endTestEvent;
 // hides behind the first failing group.
 int deferredTestFailures = 0;
 void testPunctuationPart2(Instance *instance);
+void testPunctuationTail(Instance *instance);
 
 int findCandidate(InputContext *ic, std::string_view word) {
     auto candList = ic->inputPanel().candidateList();
@@ -2899,10 +2901,45 @@ void testPunctuation(Instance *instance) {
             uuid, Key("1"), false));
         FCITX_ASSERT(!testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("."), false));
-        // This is cancel last eng.
+        // This is cancel last eng. BackSpace makes the product commit the
+        // saved punctuation from a ~3 ms timer. TestFrontend exposes
+        // pushCommitExpectation but no way to observe when that expectation
+        // has been consumed, and the event loop has no "wait until" facility,
+        // so a delay would race under load. Observe the commit through the
+        // public Instance::CommitFilter signal (emitted synchronously by
+        // InputContext::commitString) and run the continuation from the
+        // dispatcher, after the commit has been delivered and its expectation
+        // popped.
         testfrontend->call<ITestFrontend::pushCommitExpectation>("。");
         FCITX_ASSERT(!testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("BackSpace"), false));
+        struct CommitWait {
+            fcitx::Connection connection;
+            bool done = false;
+        };
+        auto wait = std::make_shared<CommitWait>();
+        wait->connection = instance->connect<Instance::CommitFilter>(
+            [instance, wait](InputContext *, std::string &text) {
+                if (wait->done || text != "。") {
+                    return;
+                }
+                wait->done = true;
+                instance->eventDispatcher().schedule([instance, wait]() {
+                    wait->connection.disconnect();
+                    testPunctuationTail(instance);
+                });
+            });
+    });
+}
+
+void testPunctuationTail(Instance *instance) {
+    instance->eventDispatcher().schedule([instance]() {
+        auto *testfrontend = instance->addonManager().addon("testfrontend");
+        auto uuid =
+            testfrontend->call<ITestFrontend::createInputContext>("testapp");
+        auto *ic = instance->inputContextManager().findByUUID(uuid);
+        FCITX_ASSERT(ic);
+        instance->setCurrentInputMethod(ic, "pinyin", true);
 
         // Regression for the open/close state handoff. ( ) and < > are
         // produced by two different keys, and the closing key does not
@@ -2955,14 +2992,9 @@ void testPunctuation(Instance *instance) {
         }
         ic->reset();
 
-        auto event = instance->eventLoop().addTimeEvent(
-            CLOCK_MONOTONIC, now(CLOCK_MONOTONIC) + 2000000, 0,
-            [instance](EventSourceTime *event, uint64_t) {
-                testPunctuationPart2(instance);
-                delete event;
-                return true;
-            });
-        (void)event.release();
+        // The cancel-last commit has already landed, so no state is pending
+        // between the two phases anymore.
+        testPunctuationPart2(instance);
     });
 }
 
@@ -4168,7 +4200,22 @@ void testMixedFinanceAbbrevFusion13(Instance *instance) {
                         }
                         continue;
                     }
-                    if (idx < 0 || idx > 2) {
+                    // R8: in Shuangpin a lowercase raw that is one complete
+                    // pinyin syllable yields to Chinese, so the abbreviation
+                    // is Behind rather than in the first three.
+                    const std::string rawStr(c.raw);
+                    const bool syllableOverlap =
+                        std::string(mode) == "shuangpin" &&
+                        (rawStr == "if" || rawStr == "ih" || rawStr == "pb");
+                    if (syllableOverlap) {
+                        if (idx >= 0 && idx <= 2) {
+                            fail(std::string(c.display) +
+                                 " (R8 syllable-overlapping abbreviation) "
+                                 "still inside the first three for raw=" +
+                                 c.raw + " mode=" + mode + " layout=" + layout +
+                                 " idx=" + std::to_string(idx));
+                        }
+                    } else if (idx < 0 || idx > 2) {
                         fail(std::string(c.display) +
                              " not in the first three"
                              " for raw=" +
@@ -4214,10 +4261,9 @@ void testMixedFinanceAbbrevFusion13(Instance *instance) {
             }
         }
 
-        // Ziranma trade-off shape (R1): where the two letters are also a
-        // complete syllable, the classical Chinese head keeps index 0 and
-        // the abbreviation takes the single front insertion slot at index
-        // 1. Measured, not assumed: the three cases the owner named.
+        // R8: where the two letters are also a complete syllable, the Chinese
+        // reading owns the front and the lowercase abbreviation is Behind it.
+        // Typed uppercase still leads and is covered by testr59profiles.
         setLayout("None");
         for (const auto &[raw, display] :
              std::vector<std::pair<std::string, std::string>>{
@@ -4230,10 +4276,10 @@ void testMixedFinanceAbbrevFusion13(Instance *instance) {
                          raw.c_str(), display.c_str(), idx,
                          panel.empty() ? "" : panel[0].c_str());
             ++checks;
-            if (idx < 0 || idx > 2) {
-                fail("syllable-overlapping abbreviation " + display +
-                     " not inside the first three (idx=" + std::to_string(idx) +
-                     ")");
+            if (idx >= 0 && idx <= 2) {
+                fail("R8 syllable-overlapping abbreviation " + display +
+                     " still inside the first three (idx=" +
+                     std::to_string(idx) + ")");
             }
             if (!panel.empty()) {
                 const bool latin0 =
@@ -4260,8 +4306,9 @@ void testMixedFinanceAbbrevFusion13(Instance *instance) {
         FCITX_ASSERT(failures.empty())
             << "FUSION13 FAIL count=" << failures.size();
         std::fprintf(stderr,
-                     "FUSION13 OK: R1/R2 abbreviations recall within the "
-                     "first three in both modes and layouts, the 3-letter "
+                     "FUSION13 OK: non-syllable R1/R2 abbreviations recall "
+                     "within the first three in both modes and layouts, "
+                     "syllable-overlapping ones are Behind (R8), the 3-letter "
                      "correction arc is gone, the 4-letter control keeps "
                      "correcting\n");
     });
