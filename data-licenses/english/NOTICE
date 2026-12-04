@@ -17,22 +17,22 @@ proper/technical allow-list entries ((C) 2026 Fcitx5 Fusion contributors).
 The pinned MIT-licensed severe profanity list is applied by key at
 generation time. No frequency-rank corpus content is included.
 
-SHA-256: c8c9aa71ca7f6f749405524755ee5dafcda60086ca35d66afa4e816d27fedc22
-Bytes:   33963
-Entries: 1795
+SHA-256: d378c0ab81be9259ca5768cab2a13531cf2cabca529ecb40e52f6b13e6248ba4
+Bytes:   33118
+Entries: 1850
 
 System Chinese-English phrases (cn_en_phrases.tsv)
 
 Phrase data derived from Rime Ice en_dicts/cn_en.txt (full-pinyin source of
-truth, github.com/iDvel/rime-ice, commit da1fbe602e38f26db846fa10120ee64c2b0324c0),
-GPL-3.0-only, redistributed as a separable data file under GPL-3.0-only. Each
-phrase is stored once as a profile-independent sequence of Latin segments and
-canonical LibIME pinyin syllables, validated against LibIME and cross-checked
-against Rime Ice's per-profile Shuangpin variants. Adult/vulgar, game/anime/
-film/fandom, specialised academic jargon and niche brand/meme entries are
-removed by data-licenses/english/cn_en.deny; curated finance/trade phrases are
-added from data-licenses/english/cn_en.allow. Owner review files are committed
-beside data-licenses/english/cn_en.json as cn_en-kept.md and cn_en-removed.md.
+truth, github.com/iDvel/rime-ice, commit da1fbe602e38f26db846fa10120ee64c2b0324c0), GPL-3.0-only,
+redistributed as a separable data file under GPL-3.0-only. Each phrase is
+stored once as a profile-independent sequence of Latin segments and canonical
+LibIME pinyin syllables, validated against LibIME and cross-checked against
+Rime Ice's per-profile Shuangpin variants. Adult/vulgar, game/anime/film/
+fandom, specialised academic jargon and niche brand/meme entries are removed
+by data-licenses/english/cn_en.deny; curated finance/trade phrases are added
+from data-licenses/english/cn_en.allow. Owner review files are committed beside
+data-licenses/english/cn_en.json as cn_en-kept.md and cn_en-removed.md.
 
 SHA-256: 5adc43391d85609fab7b49fa8ce94fb1c36b41398175cf58a2df21a0d32efa05
 Bytes:   7584

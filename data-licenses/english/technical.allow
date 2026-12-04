@@ -152,3 +152,45 @@ ODM
 SKU
 PI
 HS
+# R59 common developer/AI word restoration (owner decision 2026-12-04; the
+# v0.1.3-fusion.15 addons pin). Ordinary English words that double as tool or
+# concept names ship in their lowercase form so they are not forced to title
+# case; every folded key below is absent from the narrowed R59 en_ext
+# inventory. Per-entry provenance and the excluded surfaces are recorded in
+# data-licenses/english/AUDIT.md §6.1.
+merge
+commit
+push
+pull
+branch
+fork
+issue
+server
+client
+backend
+frontend
+debug
+deploy
+config
+token
+webhook
+localhost
+cron
+prompt
+agent
+embedding
+compose
+yarn
+bash
+swift
+spring
+edge
+arch
+alpine
+transformer
+whisper
+cursor
+# Acronyms and mixed case from the same owner list.
+NAT
+RAG
+LoRA

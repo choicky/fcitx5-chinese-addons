@@ -422,12 +422,61 @@ Alternative considered and rejected:
     the mixed pipeline as a read-only whole-raw `Phrase` candidate; the user
     customphrase file keeps its own path and precedence and is untouched.
 
+  * **2026-12-04 — R59 common developer/AI word restoration (owner decision;
+    the v0.1.3-fusion.15 addons pin).** R59's narrowing to the en_ext
+    supplements dropped ordinary developer/AI vocabulary the owner relies on
+    (`merge`, `server`, `deploy`, `commit`, `prompt`, `agent`, `NVIDIA`, …),
+    and there is no OOV arc, so those raws were untypeable in mixed input.
+    The owner restored them through the curated allow-lists the generator
+    already applies; no source pin changed and no new source was added:
+      - `proper.allow` — 20 brand surfaces in their published casing:
+        `Clash`, `Trojan`, `Helm`, `Jenkins`, `Kafka`, `Emacs`, `Gradle`,
+        `Postman`, `Markdown`, `Flutter`, `Flask`, `Svelte`, `Vite`,
+        `Gemini`, `Kimi`, `Mistral`, `Perplexity`, `NVIDIA`, `Obsidian`,
+        `Rime`.
+      - `technical.allow` — 32 ordinary English words in lowercase (they
+        double as tool or concept names, so they must not be forced to title
+        case): `merge`, `commit`, `push`, `pull`, `branch`, `fork`, `issue`,
+        `server`, `client`, `backend`, `frontend`, `debug`, `deploy`,
+        `config`, `token`, `webhook`, `localhost`, `cron`, `prompt`, `agent`,
+        `embedding`, `compose`, `yarn`, `bash`, `swift`, `spring`, `edge`,
+        `arch`, `alpine`, `transformer`, `whisper`, `cursor`; plus the
+        acronyms/mixed case `NAT`, `RAG`, `LoRA`.
+      - Not added, because the documented reachable-surface filter
+        (`^[A-Za-z]+(?:'[A-Za-z]+)*$`) rejects them by design: `sing-box`,
+        `Pi-hole`, `Let's Encrypt`, `Android Studio`, `Node.js`, `Next.js`,
+        `Stable Diffusion`, `LM Studio`, `llama.cpp`, `fine-tune`,
+        `Stack Overflow`. Their display forms need a hyphen, dot or space
+        (or, for `Let's Encrypt`, an apostrophe plus a space); admitting
+        them would break `key == lowercase(display)` and the reachable input
+        alphabet, and no engine change was authorized.
+    No requested surface already existed with the same display, so nothing
+    was skipped, and no existing row changed key, tier, display or flag. The
+    source pins are unchanged (rime-ice @
+    `da1fbe602e38f26db846fa10120ee64c2b0324c0`, rime-frost @
+    `f1bc68b308adcca916c51bcaad25a267876e6efe`), and the resource was
+    regenerated with `tools/prepare_english_lexicon.sh` (no hand edits);
+    `manifest.json` and `NOTICE` are script output. Result: **1,795 → 1,850
+    entries** (curated tier 9: 209 → 264; Ice en_ext 8 stays 1,404, Frost
+    en_ext 7 stays 182), 33,963 → 33,118 bytes, SHA-256
+    `c8c9aa71ca7f6f749405524755ee5dafcda60086ca35d66afa4e816d27fedc22` →
+    `d378c0ab81be9259ca5768cab2a13531cf2cabca529ecb40e52f6b13e6248ba4`,
+    `prepared` 2026-12-04T12:00:17Z. The semantic row diff against the
+    previous resource is exactly the 55 additions — 0 removals and 0 changed
+    rows. The previous committed blob was CRLF (1,809 lines); the Linux
+    regeneration emits LF, so the byte/SHA change also includes that
+    line-ending normalization, making the file LF like the other normalized
+    source blobs (commit `7afbfd8`, "normalize the changed source blobs to
+    LF"). Placement and ranking semantics are untouched; the restored words
+    become new English evidence only for their own raws.
+
 ## 7. Package size and performance (targets, not measured)
 
   * Target entry count: a curated common-word core, not a maximal
-    spelling inventory. The shipped Ice-primary + Frost-supplement +
-    curated resource holds ~22.5k entries (D079 policy; the earlier
-    60k–120k SCOWL-era target is retired).
+    spelling inventory. After R59's en_ext narrowing and the common-word
+    restoration the resource holds ~1.85k entries (D079 policy; the earlier
+    ~22.5k Ice/Frost full-inventory figure and the 60k–120k SCOWL-era target
+    are retired).
   * Target TSV byte size: ≤ 3 MB uncompressed after tier quantization; no
     compression in the shipped resource (the Android APK container already
     gzips assets).
