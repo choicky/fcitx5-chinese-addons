@@ -4,29 +4,30 @@
   "upstreams": [
     {
       "name": "Rime Ice",
-      "role": "primary English vocabulary",
+      "role": "daily English supplement (en_ext: acronyms, brands, technology)",
       "repo": "https://github.com/iDvel/rime-ice.git",
       "commit": "da1fbe602e38f26db846fa10120ee64c2b0324c0",
-      "files": ["en_dicts/en.dict.yaml", "en_dicts/en_ext.dict.yaml"],
+      "files": ["en_dicts/en_ext.dict.yaml"],
       "license": "GPL-3.0-only"
     },
     {
       "name": "Rime Frost",
-      "role": "supplement (folded keys absent from Ice)",
+      "role": "daily English supplement (en_ext: acronyms, brands, technology)",
       "repo": "https://github.com/gaboolic/rime-frost.git",
       "commit": "f1bc68b308adcca916c51bcaad25a267876e6efe",
-      "files": ["en_dicts/en.dict.yaml", "en_dicts/en_ext.dict.yaml"],
+      "files": ["en_dicts/en_ext.dict.yaml"],
       "license": "GPL-3.0-only"
     }
   ],
-  "tiering": "list membership only: Ice en.dict=9, Ice en_ext=8, Frost en=7, Frost en_ext=6; curated proper/technical entries ship at tier 9; no per-word upstream frequency is imported",
+  "tiering": "list membership only: Ice en_ext=8, Frost en_ext=7; curated proper/technical entries ship at tier 9; no per-word upstream frequency is imported",
   "key_filter": "reachable input alphabet: ASCII letters with optional internal apostrophes (PinyinEngine::keyEvent); digits/hyphens/spaces/punctuation forms skipped",
   "frequency_source": "none - no frequency-rank corpus is consumed",
   "curated": ["data-licenses/english/proper.allow", "data-licenses/english/technical.allow"],
   "offensive_filter": "data-licenses/english/profanity-severe.allow (MIT; canonical severe entries)",
-  "sha256": "0d14dd0e70b19934981a3877ee59b67732077d11ad3b18b495bd70bf9b098d29",
-  "bytes": 435882,
-  "entries": 22535,
+  "removed_groups": ["生活大爆炸 & 老友记 (sitcom character names)"],
+  "sha256": "c8c9aa71ca7f6f749405524755ee5dafcda60086ca35d66afa4e816d27fedc22",
+  "bytes": 33963,
+  "entries": 1795,
   "prepared_by": "tools/prepare_english_lexicon.sh",
-  "prepared": "2026-10-19T03:09:58Z"
+  "prepared": "2026-12-03T04:17:55Z"
 }

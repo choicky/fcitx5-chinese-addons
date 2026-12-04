@@ -14,6 +14,7 @@ set(PINYIN_SOURCES
     mixed/chinesearcoracle.cpp
     mixed/chinesewordarcs.cpp
     mixed/m2psearch.cpp
+    mixed/phrase_table.cpp
     mixed/hanwordresolver.cpp
     mixed/english/englishlexicon.cpp
     mixed/english/englisharcoracle.cpp
@@ -62,6 +63,24 @@ if(NOT CMAKE_MATCH_1 STREQUAL FUSION_ENGLISH_LEXICON_SHA)
     "Rerun tools/prepare_english_lexicon.sh and re-review the resource.")
 endif()
 install(FILES "english_lexicon.tsv" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/pinyin"
+        COMPONENT config)
+
+# System Chinese-English phrases (R59), generated from the pinned Rime Ice
+# cn_en lists by tools/prepare_english_lexicon.sh. data-licenses/english/
+# cn_en.json is the integrity gate for the committed resource.
+file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/cn_en_phrases.tsv"
+     FUSION_CN_EN_PHRASES_SHA)
+file(READ "${PROJECT_SOURCE_DIR}/data-licenses/english/cn_en.json"
+     FUSION_CN_EN_PHRASES_MANIFEST)
+string(REGEX MATCH "\"sha256\": \"([a-f0-9]+)\""
+       FUSION_CN_EN_PHRASES_MANIFEST_MATCH "${FUSION_CN_EN_PHRASES_MANIFEST}")
+if(NOT CMAKE_MATCH_1 STREQUAL FUSION_CN_EN_PHRASES_SHA)
+  message(FATAL_ERROR
+    "im/pinyin/cn_en_phrases.tsv SHA-256 is ${FUSION_CN_EN_PHRASES_SHA} "
+    "but data-licenses/english/cn_en.json records ${CMAKE_MATCH_1}. "
+    "Rerun tools/prepare_english_lexicon.sh and re-review the resource.")
+endif()
+install(FILES "cn_en_phrases.tsv" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/pinyin"
         COMPONENT config)
 
 if (ENABLE_DATA)

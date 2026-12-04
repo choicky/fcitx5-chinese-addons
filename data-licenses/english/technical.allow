@@ -121,3 +121,34 @@ CTA
 # dictionaries with the canonical uppercase display, so adding it would change
 # no observable behavior. `IF` and `ROE` do replace a shipped lowercase display
 # (`if`, `roe`); the lowercase literal stays a parallel arc (D071).
+# R59 finance and trade additions (owner decision 2026-12-03). Group sources,
+# cited in AUDIT.md §6: finance acronyms and indicators - SEC Investor.gov
+# investing glossary (investor.gov/introduction-investing/investing-basics/
+# glossary) and the CBOE options glossary (cboe.com/us/options/options_glossary);
+# Incoterms 2020 - International Chamber of Commerce, iccwbo.org/business-
+# solutions/incoterms-rules/incoterms-2020; remaining trade terms (MOQ, OEM,
+# ODM, SKU, PI, HS) - ICC/WTO trade documentation glossaries.
+IPO
+GDP
+MACD
+KDJ
+RSI
+Call
+Put
+EXW
+FCA
+FAS
+FOB
+CFR
+CIF
+CPT
+CIP
+DAP
+DPU
+DDP
+MOQ
+OEM
+ODM
+SKU
+PI
+HS

@@ -1,0 +1,740 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Fcitx5 Fusion contributors
+ *
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+// R59 Round-2 M4 end-to-end profile matrix:
+// Exercises the real PinyinEngine + pinned Fcitx5 core + pinned LibIME across:
+//   - Full Pinyin ("pinyin")
+//   - Every built-in Shuangpin profile shipped by LibIME (8 profiles):
+//     Ziranma, MS, Ziguang, ABC, Zhongwenzhixing, PinyinJiajia, Xiaohe, GB
+//   - A custom sp.dat profile ("Custom") loaded through StandardPaths PkgConfig
+//
+// All per-profile key sequences are derived from LibIME's ShuangpinProfile
+// rather than hand-written tables.
+#include "testdir.h"
+#include "testfrontend_public.h"
+
+#include <libime/pinyin/pinyinencoder.h>
+#include <libime/pinyin/shuangpinprofile.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include <fcitx-config/rawconfig.h>
+#include <fcitx-utils/eventdispatcher.h>
+#include <fcitx-utils/key.h>
+#include <fcitx-utils/log.h>
+#include <fcitx-utils/standardpaths.h>
+#include <fcitx-utils/testing.h>
+#include <fcitx/addonmanager.h>
+#include <fcitx/inputcontext.h>
+#include <fcitx/inputmethodgroup.h>
+#include <fcitx/inputmethodmanager.h>
+#include <fcitx/inputpanel.h>
+#include <fcitx/instance.h>
+
+using namespace fcitx;
+
+namespace {
+
+int totalChecks = 0;
+int totalFailures = 0;
+
+void check(bool cond, const std::string &what) {
+    ++totalChecks;
+    if (!cond) {
+        std::fprintf(stderr, "FAIL: %s\n", what.c_str());
+        ++totalFailures;
+    }
+}
+
+bool hasAsciiLetter(std::string_view s) {
+    return std::any_of(s.begin(), s.end(), [](char ch) {
+        const unsigned char c = static_cast<unsigned char>(ch);
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+    });
+}
+
+bool hasHan(std::string_view s) {
+    return std::any_of(s.begin(), s.end(), [](char ch) {
+        return (static_cast<unsigned char>(ch) & 0x80U) != 0;
+    });
+}
+
+bool isFusedCandidate(std::string_view s) {
+    return hasHan(s) && hasAsciiLetter(s);
+}
+
+// Derive one exact Shuangpin key sequence for a list of canonical pinyin
+// syllables using LibIME's ShuangpinProfile.
+std::string encodeSyllables(const std::vector<std::string> &syllables,
+                            const libime::ShuangpinProfile *sp) {
+    if (sp == nullptr) {
+        std::string out;
+        for (const auto &s : syllables) {
+            out += s;
+        }
+        return out;
+    }
+    std::map<std::string, std::string> sylToCode;
+    for (const auto &[code, mmap] : sp->table()) {
+        for (const auto &[syl, flags] : mmap) {
+            if (flags == libime::PinyinFuzzyFlag::None) {
+                // Prefer ASCII-letter codes when a profile offers multiple
+                // spellings for the same syllable (e.g. zero-initial variants).
+                auto it = sylToCode.find(syl.toString());
+                if (it == sylToCode.end()) {
+                    sylToCode.emplace(syl.toString(), code);
+                }
+            }
+        }
+    }
+    std::string out;
+    for (const auto &s : syllables) {
+        auto it = sylToCode.find(s);
+        FCITX_ASSERT(it != sylToCode.end())
+            << "LibIME ShuangpinProfile has no code for syllable: " << s;
+        out += it->second;
+    }
+    return out;
+}
+
+std::vector<std::string> getCandidates(InputContext *ic) {
+    std::vector<std::string> out;
+    auto list = ic->inputPanel().candidateList();
+    if (!list || list->empty()) {
+        return out;
+    }
+    if (auto *bulk = list->toBulk()) {
+        for (int i = 0; i < bulk->totalSize(); ++i) {
+            out.push_back(bulk->candidateFromAll(i).text().toString());
+        }
+    } else {
+        for (int i = 0; i < list->size(); ++i) {
+            out.push_back(list->candidate(i).text().toString());
+        }
+    }
+    return out;
+}
+
+int indexOf(const std::vector<std::string> &cands, std::string_view needle) {
+    for (std::size_t i = 0; i < cands.size(); ++i) {
+        if (cands[i] == needle) {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+void typeRaw(AddonInstance *tf, const ICUUID &uuid, InputContext *ic,
+             std::string_view raw) {
+    ic->reset();
+    for (const char ch : raw) {
+        Key key;
+        if (ch == ';') {
+            key = Key(FcitxKey_semicolon);
+        } else if (ch == '\'') {
+            key = Key(FcitxKey_apostrophe);
+        } else {
+            key = Key(std::string(1, ch));
+        }
+        tf->call<ITestFrontend::keyEvent>(uuid, key, false);
+    }
+}
+
+// Custom sp.dat profile used for both PinyinEngine ("Custom") and key
+// derivation via LibIME. Distinct from every built-in profile (e.g. u->w,
+// an->r, ao->q, ong->k, ang->h, ai->m, iang->l, uan->p, ue->t, ia->z).
+const char *kCustomSpDat =
+    "[方案名称]\n"
+    "R59Custom\n"
+    "[零声母标识]\n"
+    "o\n"
+    "[声母]\n"
+    "b=b\n"
+    "p=p\n"
+    "m=m\n"
+    "f=f\n"
+    "d=d\n"
+    "t=t\n"
+    "n=n\n"
+    "l=l\n"
+    "g=g\n"
+    "k=k\n"
+    "h=h\n"
+    "j=j\n"
+    "q=q\n"
+    "x=x\n"
+    "zh=v\n"
+    "ch=i\n"
+    "sh=u\n"
+    "r=r\n"
+    "z=z\n"
+    "c=c\n"
+    "s=s\n"
+    "y=y\n"
+    "w=w\n"
+    "[韵母]\n"
+    "a=a\n"
+    "o=o\n"
+    "e=e\n"
+    "i=i\n"
+    "u=w\n"
+    "v=v\n"
+    "ai=m\n"
+    "ei=z\n"
+    "ui=v\n"
+    "ao=q\n"
+    "ou=b\n"
+    "iu=n\n"
+    "ie=x\n"
+    "ve=t\n"
+    "ue=t\n"
+    "an=r\n"
+    "en=f\n"
+    "in=n\n"
+    "un=p\n"
+    "ang=h\n"
+    "eng=g\n"
+    "ing=y\n"
+    "ong=k\n"
+    "ia=z\n"
+    "iao=c\n"
+    "ian=m\n"
+    "iang=l\n"
+    "iong=s\n"
+    "ua=w\n"
+    "uo=o\n"
+    "uai=y\n"
+    "uan=p\n"
+    "uang=d\n"
+    "[零声母音节]\n"
+    "a=oa\n"
+    "o=oo\n"
+    "e=oe\n"
+    "ai=om\n"
+    "ei=oz\n"
+    "ao=oq\n"
+    "ou=ob\n"
+    "an=or\n"
+    "en=of\n"
+    "ang=oh\n"
+    "eng=og\n"
+    "er=or\n";
+
+struct ProfileSpec {
+    const char *label;
+    const char *imName;       // "pinyin" or "shuangpin"
+    const char *configValue;  // ShuangpinProfile config string (ignored for pinyin)
+    bool isShuangpin;
+    bool isCustom;
+    libime::ShuangpinBuiltinProfile builtin;
+};
+
+void runSuite(Instance *instance) {
+    instance->eventDispatcher().schedule([instance]() {
+        auto *pinyin = instance->addonManager().addon("pinyin", true);
+        FCITX_ASSERT(pinyin);
+        auto *tf = instance->addonManager().addon("testfrontend");
+        FCITX_ASSERT(tf);
+
+        auto group = instance->inputMethodManager().currentGroup();
+        group.inputMethodList().clear();
+        group.inputMethodList().push_back(InputMethodGroupItem("keyboard-us"));
+        group.inputMethodList().push_back(InputMethodGroupItem("pinyin"));
+        group.inputMethodList().push_back(InputMethodGroupItem("shuangpin"));
+        group.setDefaultInputMethod("");
+        instance->inputMethodManager().setGroup(std::move(group));
+
+        auto uuid = tf->call<ITestFrontend::createInputContext>("r59profiles");
+        auto *ic = instance->inputContextManager().findByUUID(uuid);
+        FCITX_ASSERT(ic);
+
+        const std::vector<ProfileSpec> profiles = {
+            {"FullPinyin", "pinyin", "Ziranma", false, false,
+             libime::ShuangpinBuiltinProfile::Ziranma},
+            {"Ziranma", "shuangpin", "Ziranma", true, false,
+             libime::ShuangpinBuiltinProfile::Ziranma},
+            {"MS", "shuangpin", "MS", true, false,
+             libime::ShuangpinBuiltinProfile::MS},
+            {"Ziguang", "shuangpin", "Ziguang", true, false,
+             libime::ShuangpinBuiltinProfile::Ziguang},
+            {"ABC", "shuangpin", "ABC", true, false,
+             libime::ShuangpinBuiltinProfile::ABC},
+            {"Zhongwenzhixing", "shuangpin", "Zhongwenzhixing", true, false,
+             libime::ShuangpinBuiltinProfile::Zhongwenzhixing},
+            {"PinyinJiajia", "shuangpin", "PinyinJiajia", true, false,
+             libime::ShuangpinBuiltinProfile::PinyinJiajia},
+            {"Xiaohe", "shuangpin", "Xiaohe", true, false,
+             libime::ShuangpinBuiltinProfile::Xiaohe},
+            {"GB", "shuangpin", "GB Standard", true, false,
+             libime::ShuangpinBuiltinProfile::GB},
+            {"Custom(sp.dat)", "shuangpin", "Custom", true, true,
+             libime::ShuangpinBuiltinProfile::Ziranma},
+        };
+
+        struct OwnerWord {
+            const char *word;
+            std::vector<std::string> syllables;
+        };
+        const std::vector<OwnerWord> ownerWords = {
+            {"但是", {"dan", "shi"}},
+            {"房地产", {"fang", "di", "chan"}},
+            {"董事长", {"dong", "shi", "zhang"}},
+            {"判决方向", {"pan", "jue", "fang", "xiang"}},
+            {"知识产权", {"zhi", "shi", "chan", "quan"}},
+            {"非常好", {"fei", "chang", "hao"}},
+        };
+
+        // Page size defaults to 5 in Fcitx5 PinyinConfig.
+        constexpr int kPageSize = 5;
+
+        for (const auto &spec : profiles) {
+            RawConfig cfg;
+            cfg.setValueByPath("PageSize", std::to_string(kPageSize));
+            cfg.setValueByPath("VAsQuickphrase", "False");
+            cfg.setValueByPath("SpellEnabled", "True");
+            cfg.setValueByPath("Fuzzy/Correction", "None");
+            cfg.setValueByPath("ShuangpinProfile", spec.configValue);
+            pinyin->setConfig(cfg);
+            instance->setCurrentInputMethod(ic, spec.imName, true);
+
+            std::unique_ptr<libime::ShuangpinProfile> sp;
+            if (spec.isShuangpin) {
+                if (spec.isCustom) {
+                    std::istringstream ss(kCustomSpDat);
+                    sp = std::make_unique<libime::ShuangpinProfile>(ss);
+                } else {
+                    sp = std::make_unique<libime::ShuangpinProfile>(
+                        spec.builtin);
+                }
+            }
+            const int checksBeforeProfile = totalChecks;
+            const int failuresBeforeProfile = totalFailures;
+            const std::string tag = std::string("[") + spec.label + "] ";
+
+            // 0. Basic single-syllable sanity: le -> 了 on page 1.
+            {
+                const std::string leKeys = encodeSyllables({"le"}, sp.get());
+                typeRaw(tf, uuid, ic, leKeys);
+                const auto cands = getCandidates(ic);
+                const int idx = indexOf(cands, "了");
+                check(idx >= 0 && idx < kPageSize,
+                      tag + "了 (" + leKeys + ") on page 1 (idx=" +
+                          std::to_string(idx) + ")");
+            }
+
+            // 1. Owner examples: intended word on page 1, no fused candidate on page 1.
+            for (const auto &ow : ownerWords) {
+                const std::string keys =
+                    encodeSyllables(ow.syllables, sp.get());
+                typeRaw(tf, uuid, ic, keys);
+                const auto cands = getCandidates(ic);
+                const int idx = indexOf(cands, ow.word);
+                check(idx >= 0 && idx < kPageSize,
+                      tag + ow.word + " (" + keys + ") on page 1 (idx=" +
+                          std::to_string(idx) + ")");
+                bool fusedOnPage1 = false;
+                const int limit =
+                    std::min<int>(kPageSize, static_cast<int>(cands.size()));
+                for (int i = 0; i < limit; ++i) {
+                    if (isFusedCandidate(cands[i])) {
+                        fusedOnPage1 = true;
+                        std::fprintf(stderr, "  fused on page 1: %s%s [%d]=%s\n",
+                                     tag.c_str(), keys.c_str(), i,
+                                     cands[i].c_str());
+                    }
+                }
+                check(!fusedOnPage1,
+                      tag + ow.word + " (" + keys +
+                          ") has no fused candidate on page 1");
+            }
+
+            // 2. Uppercase UI inside 董事长's keys offers 东UI章-style fused
+            //    output only when typed uppercase; typing 董事长's lowercase
+            //    keys (and lowercase dong+ui+zhang when ui is a valid syllable
+            //    under the profile) offers no fused candidate on page 1.
+            {
+                const std::string kDong = encodeSyllables({"dong"}, sp.get());
+                const std::string kShi = encodeSyllables({"shi"}, sp.get());
+                const std::string kZhang = encodeSyllables({"zhang"}, sp.get());
+                const std::string upperKeys = kDong + "UI" + kZhang;
+                const std::string lowerKeys = kDong + kShi + kZhang;
+
+                typeRaw(tf, uuid, ic, upperKeys);
+                const auto upperCands = getCandidates(ic);
+                bool hasUpperFused = false;
+                const int upperLimit = std::min<int>(
+                    kPageSize, static_cast<int>(upperCands.size()));
+                for (int i = 0; i < upperLimit; ++i) {
+                    if (isFusedCandidate(upperCands[i]) &&
+                        upperCands[i].find("UI") != std::string::npos) {
+                        hasUpperFused = true;
+                        break;
+                    }
+                }
+                check(hasUpperFused,
+                      tag + "uppercase " + upperKeys +
+                          " offers UI fused candidate on page 1");
+
+                typeRaw(tf, uuid, ic, lowerKeys);
+                const auto lowerCands = getCandidates(ic);
+                bool hasLowerFused = false;
+                const int lowerLimit = std::min<int>(
+                    kPageSize, static_cast<int>(lowerCands.size()));
+                for (int i = 0; i < lowerLimit; ++i) {
+                    if (isFusedCandidate(lowerCands[i])) {
+                        hasLowerFused = true;
+                        std::fprintf(stderr, "  lower fused %s%s [%d]=%s\n",
+                                     tag.c_str(), lowerKeys.c_str(), i,
+                                     lowerCands[i].c_str());
+                        break;
+                    }
+                }
+                check(!hasLowerFused,
+                      tag + "lowercase " + lowerKeys +
+                          " offers no fused candidate on page 1");
+            }
+
+            // 3. mac -> Mac, fob -> FOB, etf -> ETF.
+            for (const auto &[raw, expected] :
+                 std::vector<std::pair<std::string, std::string>>{
+                     {"mac", "Mac"}, {"fob", "FOB"}, {"etf", "ETF"}}) {
+                typeRaw(tf, uuid, ic, raw);
+                const auto cands = getCandidates(ic);
+                const int idx = indexOf(cands, expected);
+                check(idx >= 0 && idx < kPageSize,
+                      tag + raw + " -> " + expected + " on page 1 (idx=" +
+                          std::to_string(idx) + ")");
+            }
+
+            // 4. 我想买iPhone (wo xiang mai + iphone) keeps a page-1 fused
+            //    candidate; partial completion wo xiang mai + ipho gives
+            //    我想买iPhone at index <= 1 (R3); wo xiang mai + iph gives no
+            //    page-1 fused candidate containing iPhone (R1).
+            {
+                const std::string prefixKeys =
+                    encodeSyllables({"wo", "xiang", "mai"}, sp.get());
+                const std::string keys = prefixKeys + "iphone";
+                typeRaw(tf, uuid, ic, keys);
+                const auto cands = getCandidates(ic);
+                bool hasIphoneFused = false;
+                const int limit =
+                    std::min<int>(kPageSize, static_cast<int>(cands.size()));
+                for (int i = 0; i < limit; ++i) {
+                    if (isFusedCandidate(cands[i]) &&
+                        cands[i].find("iPhone") != std::string::npos) {
+                        hasIphoneFused = true;
+                        break;
+                    }
+                }
+                check(hasIphoneFused,
+                      tag + "我想买iPhone (" + keys +
+                          ") keeps a page-1 fused candidate");
+
+                // R3: 4-letter final completion (ipho) -> 我想买iPhone at index <= 1.
+                const std::string iphoKeys = prefixKeys + "ipho";
+                typeRaw(tf, uuid, ic, iphoKeys);
+                const auto iphoCands = getCandidates(ic);
+                const int iphoIdx = indexOf(iphoCands, "我想买iPhone");
+                if (iphoIdx < 0 || iphoIdx > 1) {
+                    std::fprintf(stderr, "  page-1 for %s%s:\n", tag.c_str(),
+                                 iphoKeys.c_str());
+                    const int lim = std::min<int>(
+                        kPageSize, static_cast<int>(iphoCands.size()));
+                    for (int i = 0; i < lim; ++i) {
+                        std::fprintf(stderr, "    [%d] %s\n", i,
+                                     iphoCands[i].c_str());
+                    }
+                }
+                check(iphoIdx >= 0 && iphoIdx <= 1,
+                      tag + "我想买iPhone (" + iphoKeys +
+                          ") at index <= 1 (idx=" + std::to_string(iphoIdx) +
+                          ")");
+
+                // R1: 3-letter lowercase segment (iph) -> no page-1 fused
+                // candidate containing iPhone.
+                const std::string iphKeys = prefixKeys + "iph";
+                typeRaw(tf, uuid, ic, iphKeys);
+                const auto iphCands = getCandidates(ic);
+                bool iphFusedIphone = false;
+                const int iphLimit =
+                    std::min<int>(kPageSize, static_cast<int>(iphCands.size()));
+                for (int i = 0; i < iphLimit; ++i) {
+                    if (isFusedCandidate(iphCands[i]) &&
+                        iphCands[i].find("iPhone") != std::string::npos) {
+                        iphFusedIphone = true;
+                        break;
+                    }
+                }
+                if (iphFusedIphone) {
+                    std::fprintf(stderr, "  page-1 for %s%s:\n", tag.c_str(),
+                                 iphKeys.c_str());
+                    for (int i = 0; i < iphLimit; ++i) {
+                        std::fprintf(stderr, "    [%d] %s\n", i,
+                                     iphCands[i].c_str());
+                    }
+                }
+                check(!iphFusedIphone,
+                      tag + "wo xiang mai + iph (" + iphKeys +
+                          ") has no page-1 fused candidate containing iPhone");
+            }
+
+            // 5. Non-lexicon lowercase words (interesting, umbrella, vacation):
+            //    - Full Pinyin (and Shuangpin profiles where the leading letter
+            //      is not a valid initial, e.g. Ziguang 'v', ABC 'i'/'u', where
+            //      upstream LowerCaseMatchLetter emits classical single-letter
+            //      candidates): complete candidate list with SpellEnabled=True
+            //      must be byte-identical to SpellEnabled=False (mixed layer
+            //      adds nothing anywhere), and no candidate in the whole list
+            //      for `interesting` starts with "Intel" (R2).
+            //    - All other Shuangpin profile/word pairs: page 1 contains no
+            //      fused candidate (Han + ASCII letter) and no ASCII-only
+            //      candidate of any length.
+            {
+                const std::vector<const char *> nonLexWords = {
+                    "interesting", "umbrella", "vacation"};
+                for (const char *word : nonLexWords) {
+                    const bool classicalLetterFallback =
+                        !spec.isShuangpin ||
+                        (sp && !sp->validInitial().contains(word[0]));
+                    if (classicalLetterFallback) {
+                        typeRaw(tf, uuid, ic, word);
+                        const auto withSpell = getCandidates(ic);
+
+                        RawConfig offCfg = cfg;
+                        offCfg.setValueByPath("SpellEnabled", "False");
+                        pinyin->setConfig(offCfg);
+                        typeRaw(tf, uuid, ic, word);
+                        const auto withoutSpell = getCandidates(ic);
+
+                        // Restore SpellEnabled=True for subsequent checks.
+                        pinyin->setConfig(cfg);
+
+                        const bool identical = (withSpell == withoutSpell);
+                        if (!identical) {
+                            std::fprintf(stderr,
+                                         "  MISMATCH %s%s SpellEnabled=True (%zu) vs False (%zu)\n",
+                                         tag.c_str(), word, withSpell.size(),
+                                         withoutSpell.size());
+                            for (std::size_t i = 0; i < withSpell.size(); ++i) {
+                                std::fprintf(stderr, "    True [%zu] %s\n", i,
+                                             withSpell[i].c_str());
+                            }
+                            for (std::size_t i = 0; i < withoutSpell.size();
+                                 ++i) {
+                                std::fprintf(stderr, "    False[%zu] %s\n", i,
+                                             withoutSpell[i].c_str());
+                            }
+                        }
+                        check(identical,
+                              tag + word +
+                                  " SpellEnabled=True is byte-identical to SpellEnabled=False");
+
+                        if (!spec.isShuangpin &&
+                            std::string_view(word) == "interesting") {
+                            bool hasIntelPrefix = false;
+                            for (const auto &c : withSpell) {
+                                if (c.rfind("Intel", 0) == 0) {
+                                    hasIntelPrefix = true;
+                                    std::fprintf(stderr,
+                                                 "  unexpected Intel* in %sinteresting: %s\n",
+                                                 tag.c_str(), c.c_str());
+                                }
+                            }
+                            check(!hasIntelPrefix,
+                                  tag + "interesting has no Intel* candidate anywhere in list");
+                        }
+                    } else {
+                        typeRaw(tf, uuid, ic, word);
+                        const auto cands = getCandidates(ic);
+                        bool badPage1 = false;
+                        const int limit = std::min<int>(
+                            kPageSize, static_cast<int>(cands.size()));
+                        for (int i = 0; i < limit; ++i) {
+                            const bool asciiOnly =
+                                !cands[i].empty() && !hasHan(cands[i]) &&
+                                hasAsciiLetter(cands[i]);
+                            if (isFusedCandidate(cands[i]) || asciiOnly) {
+                                badPage1 = true;
+                                break;
+                            }
+                        }
+                        if (badPage1) {
+                            std::fprintf(stderr, "  page-1 for %s%s:\n",
+                                         tag.c_str(), word);
+                            for (int i = 0; i < limit; ++i) {
+                                std::fprintf(stderr, "    [%d] %s\n", i,
+                                             cands[i].c_str());
+                            }
+                        }
+                        check(!badPage1,
+                              tag + word +
+                                  " has no fused or ASCII-only candidate on page 1");
+                    }
+                }
+            }
+
+            // 6. T恤 is offered; removed term 红Buff is not.
+            {
+                const std::string tKey =
+                    "t" + encodeSyllables({"xu"}, sp.get());
+                typeRaw(tf, uuid, ic, tKey);
+                const auto cands = getCandidates(ic);
+                const int idx = indexOf(cands, "T恤");
+                check(idx >= 0 && idx < kPageSize,
+                      tag + "T恤 (" + tKey + ") is offered on page 1 (idx=" +
+                          std::to_string(idx) + ")");
+
+                const std::string buffKey =
+                    encodeSyllables({"hong"}, sp.get()) + "Buff";
+                typeRaw(tf, uuid, ic, buffKey);
+                const auto buffCands = getCandidates(ic);
+                check(indexOf(buffCands, "红Buff") < 0,
+                      tag + "removed term 红Buff (" + buffKey +
+                          ") is not offered");
+
+                // Separated full-pinyin system phrase lookup (F1): ka'laok and
+                // kalaok both give 卡拉OK; mid-token separators do not match.
+                if (!spec.isShuangpin) {
+                    typeRaw(tf, uuid, ic, "kalaok");
+                    check(indexOf(getCandidates(ic), "卡拉OK") >= 0 &&
+                              indexOf(getCandidates(ic), "卡拉OK") < kPageSize,
+                          tag + "kalaok offers 卡拉OK on page 1");
+                    typeRaw(tf, uuid, ic, "ka'laok");
+                    check(indexOf(getCandidates(ic), "卡拉OK") >= 0 &&
+                              indexOf(getCandidates(ic), "卡拉OK") < kPageSize,
+                          tag + "ka'laok offers 卡拉OK on page 1");
+                    typeRaw(tf, uuid, ic, "ka'la'ok");
+                    check(indexOf(getCandidates(ic), "卡拉OK") >= 0 &&
+                              indexOf(getCandidates(ic), "卡拉OK") < kPageSize,
+                          tag + "ka'la'ok offers 卡拉OK on page 1");
+                    typeRaw(tf, uuid, ic, "dao'an'jia");
+                    check(indexOf(getCandidates(ic), "到岸价") >= 0 &&
+                              indexOf(getCandidates(ic), "到岸价") < kPageSize,
+                          tag + "dao'an'jia offers 到岸价 on page 1");
+                    typeRaw(tf, uuid, ic, "k'alaok");
+                    check(indexOf(getCandidates(ic), "卡拉OK") < 0,
+                          tag + "mid-syllable k'alaok does not offer 卡拉OK");
+                    typeRaw(tf, uuid, ic, "kalao'k");
+                    check(indexOf(getCandidates(ic), "卡拉OK") < 0,
+                          tag + "mid-Latin kalao'k does not offer 卡拉OK");
+                } else {
+                    // Shuangpin lookup for 卡拉OK remains unaffected.
+                    const std::string kalaSp =
+                        encodeSyllables({"ka", "la"}, sp.get()) + "ok";
+                    typeRaw(tf, uuid, ic, kalaSp);
+                    const auto kalaCands = getCandidates(ic);
+                    const int kalaIdx = indexOf(kalaCands, "卡拉OK");
+                    check(kalaIdx >= 0 && kalaIdx < kPageSize,
+                          tag + "卡拉OK (" + kalaSp +
+                              ") is offered on page 1 (idx=" +
+                              std::to_string(kalaIdx) + ")");
+                }
+            }
+
+            std::fprintf(stderr, "R59PROFILE %-16s checks=%d failures=%d\n",
+                         spec.label, totalChecks - checksBeforeProfile,
+                         totalFailures - failuresBeforeProfile);
+        }
+
+        // 7. System phrase lookup does not misfire across profiles:
+        //    到岸价 under Ziranma vs Xiaohe (keys differ; each profile offers
+        //    到岸价 for its own key and NOT for the other profile's key).
+        {
+            libime::ShuangpinProfile zrm(
+                libime::ShuangpinBuiltinProfile::Ziranma);
+            libime::ShuangpinProfile xh(
+                libime::ShuangpinBuiltinProfile::Xiaohe);
+            const std::string zrmKey =
+                encodeSyllables({"dao", "an", "jia"}, &zrm);
+            const std::string xhKey =
+                encodeSyllables({"dao", "an", "jia"}, &xh);
+            check(zrmKey != xhKey,
+                  "misfire precondition: Ziranma and Xiaohe keys for 到岸价 differ");
+
+            // Under Xiaohe, typing Ziranma's key must NOT offer 到岸价.
+            RawConfig cfg;
+            cfg.setValueByPath("PageSize", "5");
+            cfg.setValueByPath("VAsQuickphrase", "False");
+            cfg.setValueByPath("Fuzzy/Correction", "None");
+            cfg.setValueByPath("ShuangpinProfile", "Xiaohe");
+            pinyin->setConfig(cfg);
+            instance->setCurrentInputMethod(ic, "shuangpin", true);
+
+            typeRaw(tf, uuid, ic, xhKey);
+            check(indexOf(getCandidates(ic), "到岸价") >= 0,
+                  "Xiaohe key (" + xhKey + ") offers 到岸价 under Xiaohe");
+            typeRaw(tf, uuid, ic, zrmKey);
+            check(indexOf(getCandidates(ic), "到岸价") < 0,
+                  "Ziranma key (" + zrmKey + ") does not misfire 到岸价 under Xiaohe");
+
+            // Under Ziranma, typing Xiaohe's key must NOT offer 到岸价.
+            cfg.setValueByPath("ShuangpinProfile", "Ziranma");
+            pinyin->setConfig(cfg);
+            typeRaw(tf, uuid, ic, zrmKey);
+            check(indexOf(getCandidates(ic), "到岸价") >= 0,
+                  "Ziranma key (" + zrmKey + ") offers 到岸价 under Ziranma");
+            typeRaw(tf, uuid, ic, xhKey);
+            check(indexOf(getCandidates(ic), "到岸价") < 0,
+                  "Xiaohe key (" + xhKey + ") does not misfire 到岸价 under Ziranma");
+        }
+
+        std::fprintf(stderr, "R59PROFILES SUMMARY checks=%d failures=%d\n",
+                     totalChecks, totalFailures);
+        instance->exit();
+    });
+}
+
+} // namespace
+
+int main() {
+    // Stage the custom sp.dat in a test-local config home and configure
+    // Fcitx5's standard environment variables BEFORE StandardPaths::global()
+    // is constructed, so StandardPaths PkgConfig resolves "pinyin/sp.dat"
+    // without touching user or system directories.
+    const std::filesystem::path cfgRoot =
+        std::filesystem::path(TESTING_BINARY_DIR) / "test" / "r59-custom-cfg";
+    std::filesystem::create_directories(cfgRoot / "pinyin");
+    {
+        std::ofstream out(cfgRoot / "pinyin" / "sp.dat", std::ios::binary);
+        out << kCustomSpDat;
+    }
+    const std::string addonDirs =
+        std::string(TESTING_BINARY_DIR) + "/bin:" +
+        StandardPaths::fcitxPath("addondir").string();
+    const std::string dataDirs =
+        std::string(TESTING_BINARY_DIR) + "/test:" +
+        TESTING_BINARY_DIR + "/im:" +
+        TESTING_BINARY_DIR + "/modules:" +
+        TESTING_SOURCE_DIR + "/modules:" +
+        StandardPaths::fcitxPath("pkgdatadir").string() + ":" +
+        StandardPaths::fcitxPath("pkgdatadir", "testing").string();
+    setenv("SKIP_FCITX_PATH", "1", 1);
+    setenv("FCITX_ADDON_DIRS", addonDirs.c_str(), 1);
+    setenv("FCITX_DATA_DIRS", dataDirs.c_str(), 1);
+    setenv("FCITX_DATA_HOME", "/Invalid/Path", 1);
+    setenv("FCITX_CONFIG_HOME", cfgRoot.c_str(), 1);
+
+    char arg0[] = "testr59profiles";
+    char arg1[] = "--disable=all";
+    char arg2[] = "--enable=testim,testfrontend,pinyin,punctuation,"
+                  "pinyinhelper,spell,quickphrase";
+    char *argv[] = {arg0, arg1, arg2};
+    fcitx::Log::setLogRule("default=3,pinyin=3");
+    Instance instance(FCITX_ARRAY_SIZE(argv), argv);
+    instance.addonManager().registerDefaultLoader(nullptr);
+    runSuite(&instance);
+    instance.exec();
+    return totalFailures == 0 ? 0 : 1;
+}

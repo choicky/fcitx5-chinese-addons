@@ -1,0 +1,343 @@
+# cn_en_phrases.tsv - profile-independent system Chinese-English phrases (R59)
+# source: Rime Ice en_dicts/cn_en.txt (full-pinyin source of truth, GPL-3.0-only)
+#         + curated finance/trade phrases in data-licenses/english/cn_en.allow
+#         filtered by data-licenses/english/cn_en.deny; pins and SHA: cn_en.json
+# format: tokens<TAB>text  (tokens: space-separated l:<latin> and p:<pinyin>)
+l:a p:ban	A班
+l:a p:chu p:kou	A出口
+l:a p:dian	A点
+l:a p:dong	A栋
+l:a p:gu	A股
+l:a p:he l:b	A和B
+l:a p:ji	A级
+l:a p:ka	A卡
+l:a p:ke	A壳
+l:a p:kou	A口
+l:a p:kuan	A款
+l:a p:lou	A楼
+l:a p:mian	A面
+l:a p:pan	A盘
+l:a p:ping	A屏
+l:a p:qu	A区
+l:a p:si p:zhi	A4纸
+l:a p:xing	A型
+l:a p:xing p:hao	A型号
+l:a p:xing p:xue	A型血
+l:a p:xue p:xing	A血型
+l:a p:zu	A组
+l:a p:zuo	A座
+l:aa p:zhi	AA制
+l:aaa p:ji	AAA级
+l:ab p:xing	AB型
+l:ab p:xing p:xue	AB型血
+l:ab p:xue p:xing	AB血型
+l:abo p:xue p:xing p:xi p:tong	ABO血型系统
+l:ad p:gai p:nai	AD钙奶
+l:android p:ban	Android版
+l:android p:ban p:ben	Android版本
+l:android p:duan	Android端
+l:ascii p:ma	ASCII码
+l:atm p:ji	ATM机
+l:b p:ban	B班
+l:b p:chao	B超
+l:b p:chu p:kou	B出口
+l:b p:dian	B点
+l:b p:dong	B栋
+l:b p:gu	B股
+l:b p:ji	B级
+l:b p:ke	B壳
+l:b p:kou	B口
+l:b p:kuan	B款
+l:b p:lou	B楼
+l:b p:mian	B面
+l:b p:pan	B盘
+l:b p:qu	B区
+l:b p:xing	B型
+l:b p:xing p:chao p:sheng p:bo	B型超声波
+l:b p:xing p:hao	B型号
+l:b p:xing p:xue	B型血
+l:b p:xue p:xing	B血型
+l:b p:zhan	B站
+l:b p:zu	B组
+l:b p:zuo	B座
+l:backspace p:jian	Backspace键
+l:beta p:ban	Beta版
+l:beta p:ban p:ben	Beta版本
+l:boss p:zhi p:pin	BOSS直聘
+l:c p:ban	C班
+l:c p:chu p:kou	C出口
+l:c p:dong	C栋
+l:c p:ji	C级
+l:c p:ke	C壳
+l:c p:kou	C口
+l:c p:kuan	C款
+l:c p:lou	C楼
+l:c p:mian	C面
+l:c p:pan	C盘
+l:c p:qu	C区
+l:c p:xing	C型
+l:c p:xing p:hao	C型号
+l:c p:yu p:yan	C语言
+l:c p:zu	C组
+l:c p:zuo	C座
+l:caps p:jian	Caps键
+l:capslock p:jian	CapsLock键
+l:cmd p:jian	Cmd键
+l:command p:jian	Command键
+l:control p:jian	Control键
+l:ct p:jian p:cha	CT检查
+l:ctrl p:jian	Ctrl键
+l:d p:ban	D班
+l:d p:chu p:kou	D出口
+l:d p:dong	D栋
+l:d p:ji	D级
+l:d p:ke	D壳
+l:d p:kou	D口
+l:d p:kuan	D款
+l:d p:lou	D楼
+l:d p:mian	D面
+l:d p:pan	D盘
+l:d p:qu	D区
+l:d p:xing	D型
+l:d p:xing p:hao	D型号
+l:d p:zu	D组
+l:d p:zuo	D座
+l:ddos p:gong p:ji	DDoS攻击
+l:del p:jian	Del键
+l:delete p:jian	Delete键
+l:dna p:jian p:ce	DNA检测
+l:dns p:jie p:chi	DNS劫持
+l:dns p:wu p:ran	DNS污染
+l:dock p:lan	Dock栏
+l:dos p:gong p:ji	DoS攻击
+l:dvd p:ban	DVD版
+l:e p:chu p:kou	E出口
+l:e p:dong	E栋
+l:e p:kou	E口
+l:e p:kuan	E款
+l:e p:lou	E楼
+l:e p:pan	E盘
+l:e p:qu	E区
+l:e p:xing	E型
+l:e p:xing p:hao	E型号
+l:e p:zu	E组
+l:e p:zuo	E座
+l:eject p:jian	Eject键
+l:enter p:jian	Enter键
+l:esc p:jian	Esc键
+l:f p:chu p:kou	F出口
+l:f p:dong	F栋
+l:f p:kou	F口
+l:f p:kuan	F款
+l:f p:lou	F楼
+l:f p:pan	F盘
+l:f p:qu	F区
+l:f p:xing	F型
+l:f p:xing p:hao	F型号
+l:f p:zu	F组
+l:f p:zuo	F座
+l:fn p:jian	Fn键
+l:g p:pan	G盘
+l:go p:yu p:yan	Go语言
+l:h p:gu	H股
+l:hb p:qian p:bi	HB铅笔
+l:icp p:bei p:an	ICP备案
+l:ios p:ban	iOS版
+l:ios p:ban p:ben	iOS版本
+l:ios p:duan	iOS端
+l:ip p:di p:zhi	IP地址
+l:ip p:dian p:hua	IP电话
+l:ip p:ka	IP卡
+l:it p:hang p:ye	IT行业
+l:it p:jie	IT界
+l:it p:ye	IT业
+l:j p:pan	J盘
+l:k p:ge	K歌
+l:k p:ge p:wang	K歌王
+l:k p:ge p:zhi p:wang	K歌之王
+l:k p:jin	K金
+l:k p:xian	K线
+l:k p:xian p:tu	K线图
+l:l p:ma	L码
+l:lite p:ban	Lite版
+l:lite p:ban p:ben	Lite版本
+l:m p:ma	M码
+l:mac p:ban	Mac版
+l:mac p:ban p:ben	Mac版本
+l:mac p:di p:zhi	MAC地址
+l:mac p:duan	Mac端
+l:macos p:ban	macOS版
+l:macos p:ban p:ben	macOS版本
+l:macos p:duan	macOS端
+l:n p:bian	N遍
+l:n p:ci	N次
+l:n p:duo	N多
+l:n p:duo p:ge	N多个
+l:n p:duo p:ren	N多人
+l:n p:gu	N股
+l:n p:ka	N卡
+l:n p:nian	N年
+l:o p:bu l:ok	O不OK
+l:o p:xing	O型
+l:o p:xing p:xue	O型血
+l:o p:xue p:xing	O血型
+l:ok p:a	OK啊
+l:ok p:bu	OK不
+l:ok p:la	OK啦
+l:ok p:le	OK了
+l:ok p:le p:ma	OK了吗
+l:ok p:ma	OK吗
+l:ok p:me	OK么
+l:ok p:ya	OK呀
+l:opt p:jian	Opt键
+l:option p:jian	Option键
+l:p p:ge p:tu	P个图
+l:p p:tu	P图
+l:p p:yi p:xia	P一下
+l:pc p:ban	PC版
+l:pc p:ban p:ben	PC版本
+l:pc p:duan	PC端
+l:pin p:ma	PIN码
+l:pos p:ji	POS机
+l:pro p:ban	Pro版
+l:pro p:ban p:ben	Pro版本
+l:puk p:ma	PUK码
+l:pvc p:guan	PVC管
+l:q p:bi	Q币
+l:qq p:hao	QQ号
+l:qq p:hao p:ma	QQ号码
+l:qq p:hao p:you	QQ好友
+l:qq p:hui p:yuan	QQ会员
+l:qq p:kong p:jian	QQ空间
+l:qq p:pin p:yin	QQ拼音
+l:qq p:qun	QQ群
+l:qq p:shu p:ru p:fa	QQ输入法
+l:qq p:xiu	QQ秀
+l:qq p:yin p:yue	QQ音乐
+l:qq p:you p:xiang	QQ邮箱
+l:r p:yu p:yan	R语言
+l:return p:jian	Return键
+l:rh p:xue p:xing p:xi p:tong	Rh血型系统
+l:rh p:yang p:xing p:xue	Rh阳性血
+l:rh p:yang p:xing p:xue p:xing	Rh阳性血型
+l:rh p:yin p:xing p:xue	Rh阴性血
+l:rh p:yin p:xing p:xue p:xing	Rh阴性血型
+l:s p:gu	S股
+l:s p:ji	S级
+l:s p:ma	S码
+l:s p:xing	S形
+l:sd p:ka	SD卡
+l:shift p:jian	Shift键
+l:sim p:ka	SIM卡
+l:space p:jian	Space键
+l:st p:gu	ST股
+l:t p:tai	T台
+l:t p:xing p:tai	T型台
+l:t p:xu	T恤
+l:t p:xu p:shan	T恤衫
+l:tab p:jian	Tab键
+l:tf p:ka	TF卡
+l:u p:dun	U盾
+l:u p:pan	U盘
+l:u p:xing	U形
+l:u p:xing p:suo	U型锁
+l:up p:zhu	Up主
+l:usb p:jie p:kou	USB接口
+l:usb p:kou	USB口
+l:usb p:xian	USB线
+l:v p:ling	V领
+l:v p:zi p:ling	V字领
+l:v p:zi p:xing	V字形
+l:vip p:hui p:yuan	VIP会员
+l:vip p:ka	VIP卡
+l:web p:ban	Web版
+l:web p:ban p:ben	Web版本
+l:web p:duan	Web端
+l:web p:kai p:fa	Web开发
+l:wifi p:mi p:ma	Wi-Fi密码
+l:win p:ban	Win版
+l:win p:ban p:ben	Win版本
+l:win p:duan	Win端
+l:windows p:ban	Windows版
+l:windows p:ban p:ben	Windows版本
+l:windows p:duan	Windows端
+l:x p:guang	X光
+l:x p:guang p:pian	X光片
+l:x p:he l:y	X和Y
+l:x p:she p:xian	X射线
+l:x p:zhou	X轴
+l:y p:zhou	Y轴
+l:z p:zhou	Z轴
+p:bao p:guan p:dan	报关单
+p:bu l:ok	不OK
+p:cha l:bug	查bug
+p:cha l:ip	查IP
+p:chang l:k	唱K
+p:chong l:q p:bi	充Q币
+p:da l:v	大V
+p:dao p:an p:jia	到岸价
+p:di l:n p:ci	第N次
+p:die p:ting	跌停
+p:er l:b p:qian p:bi	2B铅笔
+p:er l:d p:dian p:ying	2D电影
+p:er l:g p:wang p:luo	2G网络
+p:fa l:ems	发EMS
+p:feng l:ip	封IP
+p:gai l:bug	改bug
+p:gong p:wang l:ip	公网IP
+p:hen l:ok	很OK
+p:huan l:ip	换IP
+p:jia l:q	加Q
+p:jia l:qq	加QQ
+p:jiu l:ok	就OK
+p:ka l:bug	卡bug
+p:ka p:la l:ok	卡拉OK
+p:li p:an p:jia	离岸价
+p:mei l:bug	没bug
+p:mei p:you l:bug	没有bug
+p:pai l:ct	拍CT
+p:qi p:huo	期货
+p:qi p:quan	期权
+p:ren p:jun l:gdp	人均GDP
+p:ri l:k p:xian	日K线
+p:san l:c p:ren p:zheng	3C认证
+p:san l:d p:da p:yin	3D打印
+p:san l:d p:dian p:ying	3D电影
+p:san l:g p:liu p:liang	3G流量
+p:san l:g p:wang p:luo	3G网络
+p:sha l:bug	啥bug
+p:si l:a p:ji	4A级
+p:si l:g p:liu p:liang	4G流量
+p:si l:g p:wang p:luo	4G网络
+p:si l:s p:dian	4S店
+p:sui p:shen l:wifi	随身Wi-Fi
+p:teng p:xun l:qq	腾讯QQ
+p:ti l:bug	提bug
+p:wei l:a	维A
+p:wei l:a p:suan	维A酸
+p:wei l:b	维B
+p:wei l:c	维C
+p:wei l:d	维D
+p:wei l:e	维E
+p:wei l:e p:ru	维E乳
+p:wei l:k	维K
+p:wei p:sheng p:su l:a	维生素A
+p:wei p:sheng p:su l:b	维生素B
+p:wei p:sheng p:su l:c	维生素C
+p:wei p:sheng p:su l:d	维生素D
+p:wei p:sheng p:su l:e	维生素E
+p:wei p:sheng p:su l:e p:ru	维生素E乳
+p:wei p:sheng p:su l:k	维生素K
+p:wo l:ok p:a	我OK啊
+p:wu l:a p:ji	5A级
+p:wu l:g p:liu p:liang	5G流量
+p:wu l:g p:wang p:luo	5G网络
+p:xie l:bug	写bug
+p:xin p:yong p:zheng	信用证
+p:yi p:wei l:a p:suan	异维A酸
+p:you l:bug	有bug
+p:yue l:k p:xian	月K线
+p:zhang p:ting	涨停
+p:zhao l:bug	找bug
+p:zhou l:k p:xian	周K线
+p:zuo l:b p:chao	做B超

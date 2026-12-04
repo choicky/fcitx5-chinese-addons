@@ -41,13 +41,21 @@ add_custom_target(copy-english-lexicon ALL
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/pinyin
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_CURRENT_SOURCE_DIR}/../im/pinyin/english_lexicon.tsv
-        ${CMAKE_CURRENT_BINARY_DIR}/pinyin/english_lexicon.tsv)
+        ${CMAKE_CURRENT_BINARY_DIR}/pinyin/english_lexicon.tsv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/../im/pinyin/cn_en_phrases.tsv
+        ${CMAKE_CURRENT_BINARY_DIR}/pinyin/cn_en_phrases.tsv)
 add_executable(testpinyin testpinyin.cpp)
 target_link_libraries(testpinyin Fcitx5::Core Fcitx5::Module::TestFrontend)
 target_include_directories(testpinyin PRIVATE
                            ${PROJECT_SOURCE_DIR}/modules/pinyinhelper)
 add_dependencies(testpinyin pinyin pinyinhelper copy-addon copy-im copy-english-lexicon)
 add_test(NAME testpinyin COMMAND testpinyin)
+
+add_executable(testr59profiles testr59profiles.cpp)
+target_link_libraries(testr59profiles Fcitx5::Core Fcitx5::Module::TestFrontend LibIME::Pinyin LibIME::Core)
+add_dependencies(testr59profiles pinyin pinyinhelper copy-addon copy-im copy-english-lexicon)
+add_test(NAME testr59profiles COMMAND testr59profiles)
 add_executable(testtable testtable.cpp)
 target_link_libraries(testtable Fcitx5::Core Fcitx5::Module::TestFrontend)
 add_dependencies(testtable table copy-addon copy-im)
@@ -82,6 +90,19 @@ target_include_directories(testenglishlexicon PRIVATE
     ${PROJECT_SOURCE_DIR}/im/pinyin ${PROJECT_SOURCE_DIR}/im/pinyin/mixed
     ${PROJECT_SOURCE_DIR}/im/pinyin/mixed/english)
 add_test(NAME testenglishlexicon COMMAND testenglishlexicon)
+
+add_executable(testphrasetable testphrasetable.cpp
+    ../im/pinyin/mixed/phrase_table.cpp
+    ../im/pinyin/mixed/chinesearcoracle.cpp
+    ../im/pinyin/mixed/mixedcompositionstate.cpp
+    ../im/pinyin/mixed/mixedsegmentation.cpp)
+target_link_libraries(testphrasetable PRIVATE
+    Fcitx5::Utils LibIME::Pinyin LibIME::Core)
+target_include_directories(testphrasetable PRIVATE
+    ${PROJECT_SOURCE_DIR}/im/pinyin ${PROJECT_SOURCE_DIR}/im/pinyin/mixed)
+target_compile_definitions(testphrasetable PRIVATE
+    FUSION_CN_EN_PHRASES_PATH="${PROJECT_SOURCE_DIR}/im/pinyin/cn_en_phrases.tsv")
+add_test(NAME testphrasetable COMMAND testphrasetable)
 
 add_executable(testenglishuserlexicon testenglishuserlexicon.cpp
     ../im/pinyin/mixed/english/englishuserlexicon.cpp
@@ -125,6 +146,7 @@ add_executable(testmixedengine testmixedengine.cpp
     ../im/pinyin/mixed/unifiedranker.cpp
     ../im/pinyin/mixed/rewriter.cpp
     ../im/pinyin/mixed/mixedengine.cpp
+    ../im/pinyin/mixed/phrase_table.cpp
     ../im/pinyin/mixed/english/englishlexicon.cpp
     ../im/pinyin/mixed/english/englisharcoracle.cpp
     ../im/pinyin/mixed/english/englishuserlexicon.cpp
@@ -160,6 +182,7 @@ add_executable(testmixedcorpus testmixedcorpus.cpp
     ../im/pinyin/mixed/unifiedranker.cpp
     ../im/pinyin/mixed/rewriter.cpp
     ../im/pinyin/mixed/mixedengine.cpp
+    ../im/pinyin/mixed/phrase_table.cpp
     ../im/pinyin/mixed/english/englishlexicon.cpp
     ../im/pinyin/mixed/english/englisharcoracle.cpp
     ../im/pinyin/mixed/english/englishuserlexicon.cpp
@@ -187,6 +210,7 @@ add_executable(testmixedshuangpin testmixedshuangpin.cpp
     ../im/pinyin/mixed/unifiedranker.cpp
     ../im/pinyin/mixed/rewriter.cpp
     ../im/pinyin/mixed/mixedengine.cpp
+    ../im/pinyin/mixed/phrase_table.cpp
     ../im/pinyin/mixed/english/englishlexicon.cpp
     ../im/pinyin/mixed/english/englisharcoracle.cpp
     ../im/pinyin/mixed/english/englishuserlexicon.cpp
@@ -215,6 +239,7 @@ add_executable(testmixedusermodel testmixedusermodel.cpp
     ../im/pinyin/mixed/unifiedranker.cpp
     ../im/pinyin/mixed/rewriter.cpp
     ../im/pinyin/mixed/mixedengine.cpp
+    ../im/pinyin/mixed/phrase_table.cpp
     ../im/pinyin/mixed/hanwordresolver.cpp
     ../im/pinyin/mixed/english/englishlexicon.cpp
     ../im/pinyin/mixed/english/englisharcoracle.cpp

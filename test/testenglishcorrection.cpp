@@ -217,8 +217,9 @@ int main() {
 #else
         check(false, "floor: FUSION_ENGLISH_LEXICON_PATH not defined");
 #endif
-        check(realLex.size() >= 20000,
-              "floor: shipped resource has >= 20k entries");
+        // R59 narrowed the shipped lexicon to en_ext + curated (~1.8k entries).
+        check(realLex.size() >= 1500,
+              "floor: shipped resource has >= 1500 entries");
 
         // Precondition A: every 3-letter raw below is NOT itself a lexicon
         // word (so the oracle's false-correction guard cannot be the reason
@@ -231,8 +232,8 @@ int main() {
             const char *neighbor;
         };
         const std::vector<ThreeCase> threes = {
-            {"xat", "cat"}, {"eht", "eth"}, {"fpr", "for"}, {"jat", "hat"},
-            {"kot", "lot"}, {"mof", "mod"}, {"pof", "pod"},
+            {"eht", "eth"}, {"pfd", "pdf"}, {"vpm", "vpn"}, {"msc", "mac"},
+            {"fbo", "fob"}, {"eft", "etf"}, {"cpy", "cpu"},
         };
         for (const auto &t : threes) {
             const auto foldedRaw = EnglishLexicon::foldKey(t.raw);
@@ -291,25 +292,25 @@ int main() {
                                       .c_str());
         }
 
-        // 4-letter spans still correct (transposition control taht -> that,
-        // plus the substitution controls gello -> hello and owrd -> word).
+        // 4-letter spans still correct (transposition control htpt -> http,
+        // plus the substitution controls aplpe -> apple and iphnoe -> iphone).
         {
-            const std::string s = "taht";
+            const std::string s = "htpt";
             auto arcs = production.arcsAt(s, 0, s.size());
-            bool hitsThat = false;
+            bool hitsHttp = false;
             for (const auto &a : arcs) {
                 if (a.provenance == CandidateProvenance::Correction &&
                     a.rawBegin == 0 && a.rawEnd == 4 &&
-                    a.resolvedOutput == "that") {
-                    hitsThat = true;
+                    a.resolvedOutput == "HTTP") {
+                    hitsHttp = true;
                 }
             }
-            check(hitsThat, "floor: the 4-letter control taht still gets a "
-                            "Correction arc for 'that'");
-            check(hasCorrection(production.arcsAt("gello", 0, 5), 0, 5),
-                  "floor: the 5-letter control gello still corrects");
-            check(hasCorrection(production.arcsAt("owrd", 0, 4), 0, 4),
-                  "floor: the 4-letter control owrd still corrects");
+            check(hitsHttp, "floor: the 4-letter control htpt still gets a "
+                            "Correction arc for 'HTTP'");
+            check(hasCorrection(production.arcsAt("aplpe", 0, 5), 0, 5),
+                  "floor: the 5-letter control aplpe still corrects");
+            check(hasCorrection(production.arcsAt("githun", 0, 6), 0, 6),
+                  "floor: the 6-letter control githun still corrects");
         }
     }
 

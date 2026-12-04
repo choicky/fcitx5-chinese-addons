@@ -1,25 +1,40 @@
 Production English system lexicon (english_lexicon.tsv)
 
-Word inventory derived from the Rime Ice English dictionaries
-(github.com/iDvel/rime-ice, commit da1fbe602e38f26db846fa10120ee64c2b0324c0) supplemented by
-the Rime Frost English dictionaries (github.com/gaboolic/rime-frost, commit
-f1bc68b308adcca916c51bcaad25a267876e6efe). Both upstream projects are licensed under the
-GNU General Public License version 3 only; this generated data resource is
+Word inventory derived from the Rime Ice English supplement dictionary
+(github.com/iDvel/rime-ice, commit da1fbe602e38f26db846fa10120ee64c2b0324c0) and the Rime
+Frost English supplement dictionary (github.com/gaboolic/rime-frost,
+commit f1bc68b308adcca916c51bcaad25a267876e6efe). Both upstream projects are licensed under
+the GNU General Public License version 3 only; the generated resource is
 redistributed under GPL-3.0-only as a separable data file (the consuming
-addon code remains LGPL-2.1-or-later). Upstream license texts are available
-in the pinned repositories. The corresponding source of this resource is
-the exact TSV in this repository together with the regeneration process
-recorded in data-licenses/english/manifest.json and
-tools/prepare_english_lexicon.sh, from the pinned commits above.
+addon code remains LGPL-2.1-or-later). The corresponding source is the exact
+TSV in this repository together with the regeneration process recorded in
+data-licenses/english/manifest.json and tools/prepare_english_lexicon.sh,
+from the pinned commits above.
 
 The shipped TSV contains lower-case lookup keys, a coarse list-membership
 tier integer, the upstream surface spelling, and repository-curated
 proper/technical allow-list entries ((C) 2026 Fcitx5 Fusion contributors).
 The pinned MIT-licensed severe profanity list is applied by key at
-generation time. No frequency-rank corpus content is included. The former
-SCOWL-derived inventory was retired on 2026-10-12 (fusion Decision D079);
-its NOTICE/manifest records remain in git history.
+generation time. No frequency-rank corpus content is included.
 
-SHA-256: 0d14dd0e70b19934981a3877ee59b67732077d11ad3b18b495bd70bf9b098d29
-Bytes:   435882
-Entries: 22535
+SHA-256: c8c9aa71ca7f6f749405524755ee5dafcda60086ca35d66afa4e816d27fedc22
+Bytes:   33963
+Entries: 1795
+
+System Chinese-English phrases (cn_en_phrases.tsv)
+
+Phrase data derived from Rime Ice en_dicts/cn_en.txt (full-pinyin source of
+truth, github.com/iDvel/rime-ice, commit da1fbe602e38f26db846fa10120ee64c2b0324c0),
+GPL-3.0-only, redistributed as a separable data file under GPL-3.0-only. Each
+phrase is stored once as a profile-independent sequence of Latin segments and
+canonical LibIME pinyin syllables, validated against LibIME and cross-checked
+against Rime Ice's per-profile Shuangpin variants. Adult/vulgar, game/anime/
+film/fandom, specialised academic jargon and niche brand/meme entries are
+removed by data-licenses/english/cn_en.deny; curated finance/trade phrases are
+added from data-licenses/english/cn_en.allow. Owner review files are committed
+beside data-licenses/english/cn_en.json as cn_en-kept.md and cn_en-removed.md.
+
+SHA-256: 5adc43391d85609fab7b49fa8ce94fb1c36b41398175cf58a2df21a0d32efa05
+Bytes:   7584
+Entries: 338
+Removed: 184

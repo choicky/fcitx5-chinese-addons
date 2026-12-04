@@ -62,6 +62,9 @@ class HanWordResolver;
 class LibIMEChineseArcOracle;
 class ChineseWordArcTable;
 class MixedEngine;
+
+// R59 system Chinese-English phrase table (mixed/phrase_table.h).
+class PhraseTable;
 struct UnifiedCandidate;
 } // namespace pinyin
 
@@ -603,6 +606,8 @@ private:
     std::unique_ptr<pinyin::ChineseWordArcTable> mixedWordArcs_;
     std::unique_ptr<pinyin::HanWordResolver> mixedHanResolver_;
     std::unique_ptr<pinyin::MixedEngine> mixedEngine_;
+    // R59 system Chinese-English phrase table (read-only package data).
+    std::shared_ptr<pinyin::PhraseTable> mixedPhraseTable_;
 
     FCITX_ADDON_DEPENDENCY_LOADER(quickphrase, instance_->addonManager());
     FCITX_ADDON_DEPENDENCY_LOADER(fullwidth, instance_->addonManager());

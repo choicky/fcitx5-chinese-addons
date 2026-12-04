@@ -109,3 +109,6 @@ Magisk
 KernelSU
 Jellyfin
 Plex
+# R59 additions (owner decision 2026-12-03): Apple's Mac product line, so the
+# three-letter whole-word input "mac" offers the canonical display.
+Mac

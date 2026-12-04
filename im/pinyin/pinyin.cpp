@@ -20,6 +20,7 @@
 #include "mixed/hanwordresolver.h"
 #include "mixed/m2psearch.h"
 #include "mixed/mixedengine.h"
+#include "mixed/phrase_table.h"
 #include "mixed/unifiedranker.h"
 #include "notifications_public.h"
 #include "pinyincandidate.h"
@@ -184,6 +185,184 @@ bool isStrongChinese(
         };
     return visit(&graph.start());
 }
+
+enum class MixedPlacement { Drop, Behind, Lead };
+
+// True when raw[0, end) parses into complete syllables (and optional
+// apostrophe separators) with no trailing partial syllable under the active
+// profile (full pinyin has variable-length syllables; Shuangpin uses the
+// active ShuangpinProfile in Shuangpin). This is the boundary an English
+// segment must start on for classifyMixedPlacement's lowercase lead rule.
+bool isCompletePinyinPrefix(
+    std::string_view raw, std::size_t end, bool shuangpin,
+    const std::shared_ptr<const libime::ShuangpinProfile> &profile) {
+    if (end == 0) {
+        return true;
+    }
+    if (end > raw.size() || (shuangpin && !profile)) {
+        return false;
+    }
+    const std::string prefix(raw.substr(0, end));
+    const auto graph =
+        shuangpin
+            ? libime::PinyinEncoder::parseUserShuangpin(
+                  prefix, *profile, libime::PinyinFuzzyFlag::None)
+            : libime::PinyinEncoder::parseUserPinyin(
+                  prefix, libime::PinyinFuzzyFlag::None);
+    std::function<bool(const libime::SegmentGraphNode *)> visit =
+        [&](const libime::SegmentGraphNode *node) {
+            if (node == &graph.end()) {
+                return true;
+            }
+            for (const auto &next : node->nexts()) {
+                const auto part = graph.segment(node->index(), next.index());
+                const auto kind = classifyStrongPart(
+                    part, shuangpin ? profile.get() : nullptr);
+                if ((kind == StrongPart::Complete ||
+                     kind == StrongPart::Separator) &&
+                    visit(&next)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+    return visit(&graph.start());
+}
+
+bool spanHasUppercase(std::string_view raw, std::size_t begin,
+                      std::size_t end) {
+    if (end > raw.size() || begin > end) {
+        return false;
+    }
+    for (std::size_t i = begin; i < end; ++i) {
+        if (raw[i] >= 'A' && raw[i] <= 'Z') {
+            return true;
+        }
+    }
+    return false;
+}
+
+// R59 admission rule, the single place a mixed candidate's placement is
+// decided (owner decisions 2026-12-03 and 2026-12-04).
+// Inputs: `cand` (composed mixed candidate), `raw` (uncommitted input),
+// `shuangpin` and `profile` (active input mode and ShuangpinProfile).
+// Output: `Lead` (front region in ranker order; the caller shifts the lead
+// region by 1 slot when the whole raw is also a strong Chinese reading),
+// `Behind` (after all classical candidates), or `Drop` (omitted).
+// Rules:
+//   * system phrases (Phrase provenance) always Lead;
+//   * a whole-raw single English word Leads when it is a lexicon hit
+//     (Exact/Canonical) and goes Behind otherwise;
+//   * Drop any fused candidate containing a lowercase English segment of 1–3
+//     letters inside a longer raw (R1);
+//   * Drop any fused candidate containing a Completion-provenance English
+//     segment that does not end at the end of the raw (whatever its case), or
+//     a lowercase Correction-provenance English segment that does not end at
+//     the end of the raw (R2);
+//   * Lead when any English segment was typed with uppercase;
+//   * Lead when a fused candidate's single lowercase English segment has at
+//     least 4 typed letters, starts on a complete syllable boundary under the
+//     active profile, and is either Exact/Canonical or a final-segment
+//     Completion ending at the end of the raw whose typed span is not itself
+//     a single complete pinyin syllable (R3 — e.g. `woxiangmaiipho` /
+//     `woxdmlipho` leads, while `zhishichanquan` does not complete `quan` to
+//     `Quantumult` on page 1);
+//   * every other candidate goes Behind.
+// Note: in full pinyin (and in Shuangpin profiles where a leading letter is
+// not a valid initial), single-letter candidates for leading i/u/v (such as
+// I南特热水听 and I) come from upstream LowerCaseMatchLetter (LibIME's
+// classical decoder) and are outside this mixed admission rule.
+MixedPlacement classifyMixedPlacement(
+    const pinyin::UnifiedCandidate &cand, std::string_view raw,
+    bool shuangpin,
+    const std::shared_ptr<const libime::ShuangpinProfile> &profile) {
+    const auto pairs = std::min(cand.sources.size(), cand.alignment.size());
+    std::size_t englishCount = 0;
+    std::size_t englishIndex = 0;
+    for (std::size_t i = 0; i < pairs; ++i) {
+        if (cand.sources[i] == pinyin::SegmentSource::English) {
+            ++englishCount;
+            englishIndex = i;
+        }
+    }
+    // A system phrase explains the whole raw and is always a lead candidate.
+    for (std::size_t i = 0; i < cand.provenances.size(); ++i) {
+        if (cand.provenances[i] == pinyin::CandidateProvenance::Phrase) {
+            return MixedPlacement::Lead;
+        }
+    }
+    if (englishCount == 0) {
+        return MixedPlacement::Behind;
+    }
+    // A raw that is exactly one English word: lead unless the arc is only a
+    // prefix suggestion or a correction.
+    if (cand.arcCount == 1 && englishCount == 1 && cand.sources.size() == 1 &&
+        cand.provenances.size() == 1 && cand.alignment.size() == 1 &&
+        cand.alignment[0].rawBegin == 0 &&
+        cand.alignment[0].rawEnd == raw.size()) {
+        const auto provenance = cand.provenances[0];
+        return (provenance == pinyin::CandidateProvenance::Exact ||
+                provenance == pinyin::CandidateProvenance::Canonical)
+                   ? MixedPlacement::Lead
+                   : MixedPlacement::Behind;
+    }
+    for (std::size_t i = 0; i < pairs; ++i) {
+        if (cand.sources[i] != pinyin::SegmentSource::English) {
+            continue;
+        }
+        const auto begin = cand.alignment[i].rawBegin;
+        const auto end = cand.alignment[i].rawEnd;
+        if (end < begin) {
+            continue;
+        }
+        const auto length = end - begin;
+        const bool hasUpper = spanHasUppercase(raw, begin, end);
+        if (length >= 1 && length <= 3 && raw.size() > length && !hasUpper) {
+            return MixedPlacement::Drop;
+        }
+        if (i < cand.provenances.size()) {
+            const auto provenance = cand.provenances[i];
+            if (provenance == pinyin::CandidateProvenance::Completion &&
+                end != raw.size()) {
+                return MixedPlacement::Drop;
+            }
+            if (provenance == pinyin::CandidateProvenance::Correction &&
+                end != raw.size() && !hasUpper) {
+                return MixedPlacement::Drop;
+            }
+        }
+    }
+    for (std::size_t i = 0; i < pairs; ++i) {
+        if (cand.sources[i] != pinyin::SegmentSource::English) {
+            continue;
+        }
+        if (spanHasUppercase(raw, cand.alignment[i].rawBegin,
+                             cand.alignment[i].rawEnd)) {
+            return MixedPlacement::Lead;
+        }
+    }
+    if (englishCount == 1 && englishIndex < cand.provenances.size()) {
+        const auto begin = cand.alignment[englishIndex].rawBegin;
+        const auto end = cand.alignment[englishIndex].rawEnd;
+        const auto provenance = cand.provenances[englishIndex];
+        const bool isExactOrCanonical =
+            provenance == pinyin::CandidateProvenance::Exact ||
+            provenance == pinyin::CandidateProvenance::Canonical;
+        const bool isFinalCompletion =
+            provenance == pinyin::CandidateProvenance::Completion &&
+            end == raw.size() && englishIndex + 1 == pairs &&
+            classifyStrongPart(raw.substr(begin, end - begin),
+                               shuangpin ? profile.get() : nullptr) !=
+                StrongPart::Complete;
+        if (end >= begin && end - begin >= 4 &&
+            (isExactOrCanonical || isFinalCompletion) &&
+            isCompletePinyinPrefix(raw, begin, shuangpin, profile)) {
+            return MixedPlacement::Lead;
+        }
+    }
+    return MixedPlacement::Behind;
+}
+
 
 FCITX_DEFINE_LOG_CATEGORY(pinyin, "pinyin");
 
@@ -751,113 +930,9 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
                 mixedHanResolver_->asArcResolver(pyBeforeCursor);
             const auto mixedPool = mixedEngine_->compute(
                 pyBeforeCursor, *mixedChineseOracle_, *mixedEnglishOracle_,
-                hanResolver, m2pSearch.get());
-            // Placement policy (architecture A §9, feature-level rationale):
-            // two structural facts decide whether a mixed candidate may
-            // displace the classical list, both derived from explainable
-            // evidence — no new heuristic:
-            //   (a) Chinese coverage: if the CLASSICAL decoder itself already
-            //       produced a PURE-HAN reading whose segments consume the
-            //       whole raw stream (e.g. "an" in "anquan", "ping",
-            //       "nihao"), English variants are spelling alternatives and
-            //       are placed behind the pinyin list, still reachable by
-            //       paging/selection. A forced decode that still contains
-            //       ASCII bytes is not a Han reading: the classical decoder
-            //       happily force-segments letter streams ("Apple" →
-            //       "A片跑了") and falls back to the raw text itself
-            //       ("iPhone"), and treating those as coverage would bury
-            //       the §9(b) lead evidence that the uppercase quick-typing
-            //       product path (testUppercase) relies on.
-            //       Production-scale finding (closure §6): coverage must be
-            //       read from the classical decoder, not from the mixed pool.
-            //       With the full production lexicon the pool is a bounded,
-            //       cost-ranked top-K whose Chinese-only readings can be
-            //       crowded out by English tiles of the same raw (e.g.
-            //       "ping"+"an" for "pingan"), so pool-derived coverage
-            //       flickered and let letter-level fragments lead. The
-            //       classical candidate list is the authoritative statement
-            //       of "the Chinese parser + dictionary explains this raw".
-            //   (b) Lead evidence: with no Chinese coverage, English still
-            //       may only lead when the ranked-best reading contains a
-            //       *complete* English surface form spanning at least 3 raw
-            //       bytes. Single/double-letter lexicon words ("a", "b",
-            //       "us") and pure prefix completions overlap legitimate
-            //       pinyin abbreviation streams and must never displace the
-            //       classical candidates; un-Chinese-able spans like the
-            //       "iphone" in "woxiangmaiiphone" or a typed capitalisation
-            //       like "Apple" pass this bar naturally.
-            //       Lead rows are capped (fusion.12): at most
-            //       kRow1FrontMax of these candidates take the front rows,
-            //       in mixed pool order. The evidence is per-reading, not
-            //       per-raw, so a raw like Ziranma "caddy" used to promote
-            //       six readings (Caddy, caddy, cad定, Caddy一, caddy一,
-            //       Caddy定) ahead of every Chinese candidate; the best
-            //       kRow1FrontMax keep the head rows and the rest go behind
-            //       the classical list, still reachable by paging. The bound
-            //       is three, not two: at two, the measured §4 census showed
-            //       full-pinyin readings whose ranked needle sits at panel
-            //       index 2 ("githbu" -> GitHub, "heiphonexiuxian" -> phone)
-            //       demoted behind the entire classical list, and those
-            //       readings are exactly what rule (b) is for.
-            //   (c) Bounded insertion class (final ranking closure): rule
-            //       (a) as a BLANKET bury rule failed the product corpus —
-            //       a whole-raw Han tiling exists for nearly every lowercase
-            //       letter stream (force-decoded fragments count), so even a
-            //       whole-span Canonical respelling ("chatgpt" -> ChatGPT,
-            //       "macos" -> macOS) was pushed past the entire classical
-            //       list (observed ranks 113/88). Instead of comparing raw
-            //       scores across sources (prohibited, §19), a candidate
-            //       that explains the whole raw with a SINGLE Canonical or
-            //       CustomPhrase English arc takes a bounded lead slot:
-            //       that provenance only exists when the dictionary surface
-            //       differs from the typed span (proper/technical forms) or
-            //       the user confirmed it, so ambiguous lowercase overlaps
-            //       (win/long/game/pin/an/ai: provenance Exact) and
-            //       speculative Completion/Correction arcs keep the old
-            //       conservative placement. The arc's position does not
-            //       matter (fusion.14): the same class holds when the word
-            //       trails the Chinese part, because "woxdmliphone" ->
-            //       [我想买][iPhone] was generated and then buried 127
-            //       candidates deep for no reason other than that the
-            //       Ziranma decoder also accepts "ip ho ne" as 蠢货呢.
-            //       Bound: there is no single-syllable suppression — no such
-            //       guard exists in this placement code or in any test, and
-            //       the text previously here described a suppression that
-            //       never shipped. What keeps the class off Chinese input is
-            //       that its slots start after the classical head, plus the
-            //       single-slot rule below: at most ONE member of the front
-            //       insertion class (rule (c), and since fusion.12 also
-            //       rule (d)) takes a front-row slot per input, and every
-            //       remaining member of either takes its place behind the
-            //       whole classical list, still reachable by paging.
-            //       See UnifiedRanker::isBoundedInsertionClass.
-            //   (d) Whole-word Exact lead (fusion.12): the class in (c) is
-            //       keyed on Canonical/CustomPhrase, so a dictionary word
-            //       whose surface equals the typed span stays behind the
-            //       classical list even when the word is the only sensible
-            //       reading (Ziranma "merge", "server", "deploy" — forced
-            //       Chinese readings 么仍恶 / 色瑞尔 bury the English word at
-            //       panel index 12 / 59). Exactness is evidence of the same
-            //       strength as (c): the whole raw is one English arc whose
-            //       dictionary surface is byte-identical to what the user
-            //       typed, so it competes for the same single front slot,
-            //       in mixed pool order. Three guards keep the blast radius
-            //       small: the rule is Shuangpin-only (fusion.12 owner
-            //       decision — in full-pinyin mode a >= 5-byte raw that is
-            //       one English word is very often also the intended Chinese
-            //       phrase: "women" -> 我们, "change" -> 嫦娥), the arc must
-            //       span the whole raw (no fragment) and
-            //       the raw must be at least kExactWholeWordMinRaw bytes,
-            //       because a 1-4 letter stream is a plausible abbreviation
-            //       or a short pinyin syllable sequence and the exposure
-            //       audit (§2 scan) shows nearly half of the >= 5 byte
-            //       lexicon keys are also force-decodable Chinese — without
-            //       the length floor the slot would be handed out on noise.
-            //       Accepted trade-off: a Shuangpin raw that is both a word
-            //       and a good Chinese respelling ("merge" -> 么仍恶) now
-            //       shows the English word in the front insertion row; that
-            //       is the same bargain (c) already makes for macOS / Docker,
-            //       and the Chinese head candidate keeps row 0.
+                hanResolver, m2pSearch.get(), mixedPhraseTable_.get(),
+                mixedChineseOracle_.get());
+            // R59 admission and placement: see classifyMixedPlacement above.
             const bool strongChinese =
                 isStrongChinese(pyBeforeCursor, context.useShuangpin(),
                                 ime_->shuangpinProfile());
@@ -865,22 +940,23 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
             // candidate after the custom-candidate normalisation below.
             constexpr std::size_t kBehindClassicalSlot =
                 std::numeric_limits<std::size_t>::max() / 4;
-            // Rule (b)/(d) thresholds — see the placement policy above.
-            constexpr std::size_t kExactWholeWordMinRaw = 5;
-            constexpr std::size_t kRow1FrontMax = 3;
-            std::size_t position = 0;
-            std::size_t row1Position = 0;
-            std::size_t insertionPosition = strongChinese ? 1 : 0;
-            bool insertionTaken = false;
+            const std::size_t leadingBase = strongChinese ? 1 : 0;
+            std::size_t leadingCount = 0;
+            std::size_t behindCount = 0;
             for (const auto &cand : mixedPool) {
                 bool hasEnglish = false;
-                for (const auto src : cand.sources) {
-                    if (src != pinyin::SegmentSource::Chinese) {
+                bool hasPhrase = false;
+                for (std::size_t i = 0; i < cand.sources.size(); ++i) {
+                    if (cand.sources[i] == pinyin::SegmentSource::English) {
                         hasEnglish = true;
-                        break;
+                    }
+                    if (i < cand.provenances.size() &&
+                        cand.provenances[i] ==
+                            pinyin::CandidateProvenance::Phrase) {
+                        hasPhrase = true;
                     }
                 }
-                if (!hasEnglish) {
+                if (!hasEnglish && !hasPhrase) {
                     continue;
                 }
                 if (cand.composedText.empty()) {
@@ -889,88 +965,17 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
                 if (customCandidateMap.contains(cand.composedText)) {
                     continue;
                 }
-                // Lead slots: (b) §9(b) lead evidence, evaluated per
-                // candidate, plus (c) the
-                // bounded insertion class per candidate. Class members lead
-                // even when the classical decoder has a whole-raw reading,
-                // because their provenance cannot describe anything the
-                // user mistyped as Chinese; non-class candidates keep the
-                // old behind-classical placement.
-                bool candidateEnglishLead = false;
-                const auto alignmentCount =
-                    std::min(cand.alignment.size(), cand.sources.size());
-                for (std::size_t i = 0; i < alignmentCount; ++i) {
-                    if (cand.sources[i] != pinyin::SegmentSource::English) {
-                        continue;
-                    }
-                    if (cand.alignment[i].rawEnd < cand.alignment[i].rawBegin) {
-                        continue;
-                    }
-                    if (cand.alignment[i].rawEnd - cand.alignment[i].rawBegin >=
-                        3) {
-                        candidateEnglishLead = true;
-                        break;
-                    }
-                    // A two-letter arc is lead evidence only in the
-                    // abbreviation class: a dictionary-exact all-uppercase
-                    // surface ("AI", "UI", "IC"). Below the arc oracle's span
-                    // floor that surface class is the only English evidence
-                    // admitted, and it cannot describe a Chinese respelling,
-                    // so §9(b) applies to it as it does to a longer word.
-                    const bool dictionaryHit =
-                        cand.provenances[i] ==
-                            pinyin::CandidateProvenance::Exact ||
-                        cand.provenances[i] ==
-                            pinyin::CandidateProvenance::Canonical;
-                    if (dictionaryHit && i < cand.segments.size() &&
-                        pinyin::isUppercaseLatinSurface(
-                            cand.segments[i].output)) {
-                        candidateEnglishLead = true;
-                        break;
-                    }
+                const auto placement = classifyMixedPlacement(
+                    cand, pyBeforeCursor, context.useShuangpin(),
+                    ime_->shuangpinProfile());
+                if (placement == MixedPlacement::Drop) {
+                    continue;
                 }
-                const bool row1 = !strongChinese && candidateEnglishLead;
-                const bool classLead =
-                    strongChinese &&
-                    pinyin::UnifiedRanker::isBoundedInsertionClass(
-                        cand, pyBeforeCursor.size());
-                // Rule (d): one dictionary-exact English word that explains
-                // the whole raw. Shuangpin only (fusion.12 owner decision):
-                // in full-pinyin mode a >= 5-byte raw that is one English
-                // word is very often also the intended Chinese syllable
-                // stream ("women" -> 我们, "change" -> 嫦娥), and the pinned
-                // conservative guards describe that behavior; the forced
-                // respelling defect this rule fixes is a Shuangpin phenomenon.
-                // Every index below is guarded by its own size
-                // check — the pool type does not enforce that `arcCount`
-                // matches the per-segment vectors, and the placement code must
-                // not trust it blindly.
-                bool exactWholeWordLead = false;
-                if (strongChinese && context.useShuangpin() &&
-                    cand.arcCount == 1 &&
-                    pyBeforeCursor.size() >= kExactWholeWordMinRaw &&
-                    cand.sources.size() == 1 && cand.provenances.size() == 1 &&
-                    cand.alignment.size() == 1 &&
-                    cand.sources[0] == pinyin::SegmentSource::English &&
-                    cand.provenances[0] ==
-                        pinyin::CandidateProvenance::Exact &&
-                    cand.alignment[0].rawBegin == 0 &&
-                    cand.alignment[0].rawEnd == pyBeforeCursor.size()) {
-                    exactWholeWordLead = true;
-                }
-                std::size_t slot = kBehindClassicalSlot + position++;
-                if (row1) {
-                    // Capped lead rows (fusion.12): the first
-                    // kRow1FrontMax candidates in pool order keep the front
-                    // rows, the rest stay behind the classical list.
-                    if (row1Position < kRow1FrontMax) {
-                        slot = row1Position;
-                        ++row1Position;
-                    }
-                } else if ((classLead || exactWholeWordLead) &&
-                           !insertionTaken) {
-                    slot = insertionPosition;
-                    insertionTaken = true;
+                std::size_t slot = 0;
+                if (placement == MixedPlacement::Behind) {
+                    slot = kBehindClassicalSlot + behindCount++;
+                } else {
+                    slot = leadingBase + leadingCount++;
                 }
                 auto clone = std::make_unique<pinyin::UnifiedCandidate>(cand);
                 std::string text = clone->composedText;
@@ -2117,6 +2122,23 @@ void PinyinEngine::loadMixedResources() {
                 PINYIN_ERROR()
                     << "Failed to load mixed English lexicon: " << e.what();
                 mixedEnglishLexicon_->clear();
+            }
+        }
+    }
+    // R59 system Chinese-English phrases (read-only package data). Absent
+    // file -> no phrase candidates; the classical and mixed paths are
+    // unaffected.
+    mixedPhraseTable_ = std::make_shared<pinyin::PhraseTable>();
+    {
+        auto file = standardPath.open(StandardPathsType::PkgData,
+                                      "pinyin/cn_en_phrases.tsv");
+        if (file.isValid()) {
+            IFDStreamBuf buffer(file.fd());
+            std::istream in(&buffer);
+            if (!mixedPhraseTable_->load(in)) {
+                PINYIN_ERROR()
+                    << "Failed to parse the system cn_en phrase table; starting empty.";
+                mixedPhraseTable_->clear();
             }
         }
     }

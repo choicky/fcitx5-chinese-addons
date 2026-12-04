@@ -20,6 +20,9 @@
 
 namespace pinyin {
 
+class IPhraseSyllableDecoder;
+class PhraseTable;
+
 // M2+ LM-state-aware single-pass bounded mixed search, as an std-only hook so
 // this orchestrator keeps no LibIME dependency. The implementation lives in
 // mixed/m2psearch.cpp; the fusion seam owns it and passes it to `compute`.
@@ -104,11 +107,16 @@ public:
     // through. `m2p` is the LibIME-side LM-state search the fusion seam
     // supplies; without it the pipeline runs the std bounded cost search,
     // which is also what the LibIME-free unit fixtures drive.
+    // `phrases` and `phraseSyllables` are optional: when `phrases` is non-null,
+    // whole-raw system phrases are matched by decoding `raw` through
+    // `phraseSyllables` (the active profile's syllable decoder).
     // Returns the ranked + rewritten pool in descending final score order.
     std::vector<UnifiedCandidate>
     compute(std::string_view raw, const IChineseArcOracle &chinese,
             const IEnglishArcOracle &english, const ArcResolver &hanResolver,
-            const MixedLmStateSearchHook *m2p = nullptr) const;
+            const MixedLmStateSearchHook *m2p = nullptr,
+            const PhraseTable *phrases = nullptr,
+            const IPhraseSyllableDecoder *phraseSyllables = nullptr) const;
 
     // Split a candidate into per-span source-local commit transactions.
     // Order matches the candidate's segment list exactly.
@@ -138,6 +146,12 @@ public:
     }
 
 private:
+    std::vector<UnifiedCandidate>
+    computeEnglish(std::string_view raw, const IChineseArcOracle &chinese,
+                   const IEnglishArcOracle &english,
+                   const ArcResolver &hanResolver,
+                   const MixedLmStateSearchHook *m2p) const;
+
     Config config_;
     MixedSegmentationSearch search_;
     SegmentComposer composer_;
