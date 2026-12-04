@@ -695,6 +695,10 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
             const std::size_t leadingBase = strongChinese ? 1 : 0;
             std::size_t leadingCount = 0;
             std::size_t behindCount = 0;
+            // R6: only the first Completion candidate in unified-ranker order
+            // may take a lead slot; later ones go Behind. Phrase candidates
+            // keep their unconditional lead.
+            bool completionLed = false;
             for (const auto &cand : mixedPool) {
                 bool hasEnglish = false;
                 bool hasPhrase = false;
@@ -723,8 +727,16 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
                 if (placement == MixedPlacement::Drop) {
                     continue;
                 }
+                bool isLead = placement == MixedPlacement::Lead;
+                if (isLead && !hasPhrase && hasCompletionEnglish(cand)) {
+                    if (completionLed) {
+                        isLead = false;
+                    } else {
+                        completionLed = true;
+                    }
+                }
                 std::size_t slot = 0;
-                if (placement == MixedPlacement::Behind) {
+                if (!isLead) {
                     slot = kBehindClassicalSlot + behindCount++;
                 } else {
                     slot = leadingBase + leadingCount++;

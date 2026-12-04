@@ -169,17 +169,29 @@ MixedPlacement classifyMixedPlacement(
     if (englishCount == 0) {
         return MixedPlacement::Behind;
     }
-    // A raw that is exactly one English word: lead unless the arc is only a
-    // prefix suggestion or a correction.
+    // A raw that is exactly one English word.
     if (cand.arcCount == 1 && englishCount == 1 && cand.sources.size() == 1 &&
         cand.provenances.size() == 1 && cand.alignment.size() == 1 &&
         cand.alignment[0].rawBegin == 0 &&
         cand.alignment[0].rawEnd == raw.size()) {
         const auto provenance = cand.provenances[0];
-        return (provenance == pinyin::CandidateProvenance::Exact ||
-                provenance == pinyin::CandidateProvenance::Canonical)
-                   ? MixedPlacement::Lead
-                   : MixedPlacement::Behind;
+        if (provenance == pinyin::CandidateProvenance::Exact ||
+            provenance == pinyin::CandidateProvenance::Canonical) {
+            // R8: a lowercase 2–3 letter abbreviation the active profile reads
+            // as exactly one complete pinyin syllable yields to Chinese.
+            const bool lowercaseAbbrev =
+                raw.size() >= 2 && raw.size() <= 3 &&
+                !spanHasUppercase(raw, 0, raw.size());
+            if (lowercaseAbbrev &&
+                classifyStrongPart(raw,
+                                   shuangpin ? profile.get() : nullptr) ==
+                    StrongPart::Complete) {
+                return MixedPlacement::Behind;
+            }
+            return MixedPlacement::Lead;
+        }
+        // R5: a whole-raw Completion is R3 with an empty Chinese head; fall
+        // through to the shared R3 predicate below rather than deciding here.
     }
     for (std::size_t i = 0; i < pairs; ++i) {
         if (cand.sources[i] != pinyin::SegmentSource::English) {
@@ -236,6 +248,17 @@ MixedPlacement classifyMixedPlacement(
         }
     }
     return MixedPlacement::Behind;
+}
+
+bool hasCompletionEnglish(const pinyin::UnifiedCandidate &cand) {
+    const auto pairs = std::min(cand.sources.size(), cand.provenances.size());
+    for (std::size_t i = 0; i < pairs; ++i) {
+        if (cand.sources[i] == pinyin::SegmentSource::English &&
+            cand.provenances[i] == pinyin::CandidateProvenance::Completion) {
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace fcitx
