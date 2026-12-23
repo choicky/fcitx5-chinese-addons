@@ -52,10 +52,14 @@ target_include_directories(testpinyin PRIVATE
 add_dependencies(testpinyin pinyin pinyinhelper copy-addon copy-im copy-english-lexicon)
 add_test(NAME testpinyin COMMAND testpinyin)
 
-add_executable(testr59profiles testr59profiles.cpp)
+add_executable(testr59profiles testr59profiles.cpp
+    ../im/pinyin/mixed/placement.cpp ../im/pinyin/symboldictionary.cpp)
 target_link_libraries(testr59profiles Fcitx5::Core Fcitx5::Module::TestFrontend LibIME::Pinyin LibIME::Core)
 add_dependencies(testr59profiles pinyin pinyinhelper copy-addon copy-im copy-english-lexicon)
 add_test(NAME testr59profiles COMMAND testr59profiles)
+foreach(mode common learning seeded chinese)
+    add_test(NAME testr59profiles-${mode} COMMAND testr59profiles ${mode})
+endforeach()
 add_executable(testtable testtable.cpp)
 target_link_libraries(testtable Fcitx5::Core Fcitx5::Module::TestFrontend)
 add_dependencies(testtable table copy-addon copy-im)
