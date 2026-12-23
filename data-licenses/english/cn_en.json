@@ -19,7 +19,7 @@
   "curated": "data-licenses/english/cn_en.allow",
   "kept_by_category": {
     "daily-objects-services": 222,
-    "office-it": 95,
+    "office-it": 103,
     "finance-trade": 21
   },
   "removed_by_reason": {
@@ -60,10 +60,10 @@
       "mismatches": 0
     }
   },
-  "sha256": "5adc43391d85609fab7b49fa8ce94fb1c36b41398175cf58a2df21a0d32efa05",
-  "bytes": 7584,
-  "entries": 338,
+  "sha256": "dbb3de38dde0ab21566931e7be1b78f229260f791f49479763fbb0d596ebc47f",
+  "bytes": 7790,
+  "entries": 346,
   "removed_entries": 184,
   "prepared_by": "tools/prepare_english_lexicon.sh",
-  "prepared": "2026-12-04T12:00:19Z"
+  "prepared": "2026-12-23T07:27:27Z"
 }

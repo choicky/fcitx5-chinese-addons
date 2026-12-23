@@ -16,3 +16,13 @@ ST股	l:st p:gu	finance-trade
 信用证	p:xin p:yong p:zheng	finance-trade
 离岸价	p:li p:an p:jia	finance-trade
 到岸价	p:dao p:an p:jia	finance-trade
+
+# Owner decision 2026-12-23. Whole-input AI and office/IT phrases.
+AI	l:ai	office-it
+AI模型	l:ai p:mo p:xing	office-it
+AI助手	l:ai p:zhu p:shou	office-it
+AI工具	l:ai p:gong p:ju	office-it
+AI技术	l:ai p:ji p:shu	office-it
+AI生成	l:ai p:sheng p:cheng	office-it
+AI应用	l:ai p:ying p:yong	office-it
+AI编程	l:ai p:bian p:cheng	office-it

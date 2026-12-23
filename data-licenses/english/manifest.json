@@ -19,15 +19,15 @@
       "license": "GPL-3.0-only"
     }
   ],
-  "tiering": "list membership only: Ice en_ext=8, Frost en_ext=7; curated proper/technical entries ship at tier 9; no per-word upstream frequency is imported",
+  "tiering": "list membership only: Ice en_ext=8, Frost en_ext=7; curated proper/technical entries ship at tier 9; common words at tier 6; no per-word upstream frequency is imported",
   "key_filter": "reachable input alphabet: ASCII letters with optional internal apostrophes (PinyinEngine::keyEvent); digits/hyphens/spaces/punctuation forms skipped",
   "frequency_source": "none - no frequency-rank corpus is consumed",
-  "curated": ["data-licenses/english/proper.allow", "data-licenses/english/technical.allow"],
+  "curated": ["data-licenses/english/proper.allow", "data-licenses/english/technical.allow", "data-licenses/english/common.allow"],
   "offensive_filter": "data-licenses/english/profanity-severe.allow (MIT; canonical severe entries)",
   "removed_groups": ["生活大爆炸 & 老友记 (sitcom character names)"],
-  "sha256": "d378c0ab81be9259ca5768cab2a13531cf2cabca529ecb40e52f6b13e6248ba4",
-  "bytes": 33118,
-  "entries": 1850,
+  "sha256": "96321b9f425255fe7565be51e2634c51a7ccf6563d49fa7dbe0c26a9834f5386",
+  "bytes": 35961,
+  "entries": 2019,
   "prepared_by": "tools/prepare_english_lexicon.sh",
-  "prepared": "2026-12-04T12:00:17Z"
+  "prepared": "2026-12-23T07:27:25Z"
 }

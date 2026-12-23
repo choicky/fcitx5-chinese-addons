@@ -9,15 +9,17 @@
 # plus curated proper/technical allow-list entries (tier 9;
 #         a colliding folded key takes the curated canonical display;
 #         the lowercase literal stays a parallel arc, D071).
+# plus owner-approved common words from common.allow (tier 6).
 # keys filtered to the reachable input alphabet: letters with optional
 #         internal apostrophes; digits/hyphens/spaces/punctuation skipped.
-# format: key<TAB>tier<TAB>display<TAB>flags{p,t,l}
+# format: key<TAB>tier<TAB>display[<TAB>flags{p,t,l}]
 aave	8	Aave	
 abc	7	abc	
 abcd	8	abcd	
 abs	8	ABS	
 access	8	Access	
 accessibility	8	accessibility	
+account	6	account
 acg	8	ACG	
 activex	8	ActiveX	
 adb	9	ADB	t
@@ -35,6 +37,7 @@ aeron	8	Aeron
 aeropex	8	Aeropex	
 aevo	8	Aevo	
 aftershokz	8	AfterShokz	
+agenda	6	agenda
 agent	9	agent	t
 agi	8	AGI	
 ahk	8	AHK	
@@ -44,6 +47,7 @@ ain't	8	ain't
 airbnb	8	Airbnb	
 airdrop	8	AirDrop	
 airpods	9	AirPods	p
+airport	6	airport
 airtag	8	AirTag	
 ak	8	AK	
 alacritty	8	alacritty	
@@ -95,6 +99,7 @@ aren't	8	aren't
 argent	7	argent	
 aries	7	Aries	
 arm	8	ARM	
+array	6	array
 arthas	8	Arthas	
 arweave	8	Arweave	
 arxiv	8	arXiv	
@@ -135,6 +140,7 @@ bandizip	8	Bandizip
 barbecue	8	barbecue	
 bartender	8	Bartender	
 bash	9	bash	t
+basketball	6	basketball
 bbc	8	BBC	
 bbq	8	BBQ	
 bbs	8	BBS	
@@ -146,6 +152,7 @@ binance	8	Binance
 bing	8	Bing	
 bingbot	8	Bingbot	
 bios	8	BIOS	
+birthday	6	birthday
 bitbucket	8	Bitbucket	
 bitcoin	8	Bitcoin	
 bitcomet	8	BitComet	
@@ -165,8 +172,10 @@ bonjour	8	Bonjour
 braavos	8	Braavos	
 brackets	8	Brackets	
 branch	9	branch	t
+brand	6	brand
 brazil	7	Brazil	
 brazilian	7	Brazilian	
+breakfast	6	breakfast
 britain	7	Britain	
 broadcom	8	Broadcom	
 bromite	8	bromite	
@@ -179,20 +188,26 @@ btitish	8	Btitish
 btrfs	8	Btrfs	
 btw	8	BTW	
 buddhism	7	Buddhism	
+budget	6	budget
 buhocleaner	8	BuhoCleaner	
 bun	9	Bun	p
 bundlehunt	8	BundleHunt	
+burger	6	burger
+business	6	business
+button	6	button
 bybit	8	Bybit	
 byd	7	BYD	
 bytedance	7	ByteDance	
 byword	8	Byword	
 caddy	9	Caddy	p
 caffeine	8	Caffeine	
+cake	6	cake
 calcbot	8	Calcbot	
 calibre	8	Calibre	
 call	9	Call	t
 callback	8	Callback	
 callkit	8	CallKit	
+camera	6	camera
 canada	7	Canada	
 canadian	7	Canadian	
 cancer	7	Cancer	
@@ -226,10 +241,12 @@ cfo	9	CFO	t
 cfr	9	CFR	t
 chainalysis	8	Chainalysis	
 chainlink	8	Chainlink	
+chat	6	chat
 chatbox	8	ChatBox	
 chatgpt	9	ChatGPT	p
 chdbits	8	CHDBits	
 cheatsheet	8	CheatSheet	
+check	6	check
 chembiodraw	8	ChemBioDraw	
 chezmoi	8	chezmoi	
 chiikawa	8	Chiikawa	
@@ -253,6 +270,7 @@ clamav	8	ClamAV
 clang	8	Clang	
 clash	9	Clash	p
 clashx	8	ClashX	
+class	6	class
 claude	9	Claude	p
 clawdbot	8	Clawdbot	
 cli	8	CLI	
@@ -276,6 +294,7 @@ cname	8	CNAME
 cnbeta	8	cnBeta	
 cockroachdb	8	CockroachDB	
 cocoapods	8	CocoaPods	
+code	6	code
 codebox	8	CodeBox	
 codebuddy	8	CodeBuddy	
 codeium	8	Codeium	
@@ -284,6 +303,7 @@ codewhisperer	8	CodeWhisperer
 codex	8	Codex	
 codium	8	Codium	
 codiumai	8	CodiumAI	
+coffee	6	coffee
 coffeescript	8	CoffeeScript	
 cohere	7	Cohere	
 coinbase	8	Coinbase	
@@ -294,31 +314,40 @@ coingecko	8	CoinGecko
 coinglass	8	CoinGlass	
 coinmarketcap	8	CoinMarketCap	
 coinranking	8	Coinranking	
+color	6	color
 coloros	8	ColorOS	
 comate	8	Comate	
 comfyui	8	ComfyUI	
 command	8	command	
+comment	6	comment
 commit	9	commit	t
 commonmark	8	CommonMark	
 comodo	8	Comodo	
+company	6	company
 compose	9	compose	t
 compound	8	Compound	
+concert	6	concert
 conda	9	Conda	p
 config	9	config	t
 confluence	7	Confluence	
 containerd	8	containerd	
+content	6	content
+contract	6	contract
 control	8	control	
 controlnet	8	ControlNet	
 coo	8	COO	
 copilot	9	Copilot	p
+copy	6	copy
 copyright	7	Copyright	
 coreos	8	CoreOS	
 cornerstone	8	Cornerstone	
 cortana	8	Cortana	
 cosmos	8	Cosmos	
 cosplay	8	cosplay	
+cost	6	cost
 costco	9	Costco	p
 couldn't	8	couldn't	
+course	6	course
 covid	8	COVID	
 coze	9	Coze	p
 cp	8	CP	
@@ -342,6 +371,7 @@ cuda	8	CUDA
 curio	8	Curio	
 cursor	9	cursor	t
 curve	8	Curve	
+customer	6	customer
 cve	8	CVE	
 cwe	8	CWE	
 cyberpunk	7	Cyberpunk	
@@ -352,6 +382,7 @@ dapps	8	DApps
 darcula	8	Darcula	
 daren't	8	daren't	
 darwin	8	Darwin	
+data	6	data
 database	7	Database	
 databend	8	Databend	
 databricks	7	Databricks	
@@ -384,6 +415,7 @@ depay	8	Depay
 dependabot	8	Dependabot	
 deploy	9	deploy	t
 deribit	8	Deribit	
+design	6	design
 desktop	7	Desktop	
 devonthink	8	DEVONthink	
 devops	8	DevOps	
@@ -415,6 +447,7 @@ dnsmasq	8	Dnsmasq
 dnspod	8	DNSPod	
 docker	9	Docker	t
 dockerfile	8	Dockerfile	
+document	6	document
 docusaurus	8	Docusaurus	
 doge	8	Doge	
 dogecoin	8	Dogecoin	
@@ -429,7 +462,9 @@ dotpeek	8	dotPeek
 dottrace	8	dotTrace	
 douyin	7	Douyin	
 downie	8	Downie	
+download	6	download
 dpu	9	DPU	t
+draft	6	draft
 dropbox	8	Dropbox	
 dropzone	8	Dropzone	
 dsl	8	DSL	
@@ -448,6 +483,7 @@ ebpf	8	eBPF
 echarts	8	ECharts	
 ecmascript	8	ECMAScript	
 edge	9	edge	t
+edit	6	edit
 edutools	8	EduTools	
 efi	8	EFI	
 egpu	8	eGPU	
@@ -459,6 +495,7 @@ electron	8	Electron
 elijah	8	Elijah	
 elon	8	Elon	
 emacs	9	Emacs	p
+email	6	email
 embedding	9	embedding	t
 emoji	8	emoji	
 ems	8	EMS	
@@ -475,6 +512,7 @@ eps	9	EPS	t
 epub	8	EPUB	
 epyc	8	EPYC	
 erlang	8	Erlang	
+error	6	error
 esata	8	eSATA	
 esbuild	8	esbuild	
 esc	8	Esc	
@@ -498,6 +536,7 @@ exfat	8	ExFAT
 exw	9	EXW	t
 facebook	9	Facebook	p
 facetime	8	FaceTime	
+factor	6	factor
 factorio	8	Factorio	
 fahrenheit	8	Fahrenheit	
 fantastical	8	Fantastical	
@@ -510,8 +549,10 @@ fastmail	8	Fastmail
 fbi	8	FBI	
 fca	9	FCA	t
 fcitx	8	Fcitx	
+feature	6	feature
 february	8	February	
 fedora	8	Fedora	
+feedback	6	feedback
 fehelper	8	FeHelper	
 feign	8	Feign	
 feinberg	8	Feinberg	
@@ -520,19 +561,24 @@ fhd	8	FHD
 fifa	8	FIFA	
 fifo	8	FIFO	
 figma	9	Figma	p
+file	6	file
 filecoin	8	Filecoin	
 filevault	8	FileVault	
 filipino	7	Filipino	
+filter	6	filter
+finance	6	finance
 finder	7	Finder	
 finland	7	Finland	
 finn	7	Finn	
 finnish	7	Finnish	
 firebase	9	Firebase	p
 firefox	9	Firefox	p
+fitness	6	fitness
 flameshot	8	Flameshot	
 flask	9	Flask	p
 flatpak	8	Flatpak	
 flickr	8	Flickr	
+flight	6	flight
 flink	8	Flink	
 flomo	8	flomo	
 floorp	8	Floorp	
@@ -543,13 +589,19 @@ fn	8	Fn
 fo	8	fo	
 fob	9	FOB	t
 fof	9	FOF	t
+folder	6	folder
 fomo	8	FOMO	
+font	6	font
 foobar	8	foobar	
+football	6	football
 forecast	8	Forecast	
 fork	9	fork	t
 forklift	8	ForkLift	
+format	6	format
+forward	6	forward
 foss	8	FOSS	
 fpga	8	FPGA	
+framework	6	framework
 france	7	France	
 french	7	French	
 friday	8	Friday	
@@ -561,11 +613,14 @@ ftp	8	FTP
 fuckity	8	fuckity	
 fujifilm	8	FujiFilm	
 funasr	9	FunASR	p
+function	6	function
+fund	6	fund
 fusion	7	Fusion	
 fyi	8	FYI	
 fyne	8	Fyne	
 gakki	8	gakki	
 galgame	8	GalGame	
+game	6	game
 gameboy	8	GameBoy	
 gamecube	8	GameCube	
 gamefaqs	8	GameFAQs	
@@ -644,6 +699,7 @@ greece	7	Greece
 greek	7	Greek	
 greptimedb	8	GreptimeDB	
 grok	7	Grok	
+group	6	group
 grpc	8	gRPC	
 gta	8	GTA	
 gtav	8	GTAV	
@@ -663,7 +719,9 @@ handbrake	8	HandBrake
 handoff	8	Handoff	
 handover	8	Handover	
 hanlp	8	HanLP	
+happy	6	happy
 haproxy	9	HAProxy	p
+hardware	6	hardware
 harington	7	Harington	
 harmony	8	Harmony	
 harmonyos	8	HarmonyOS	
@@ -702,8 +760,10 @@ hmcl	8	HMCL
 homebrew	8	Homebrew	
 homekit	8	HomeKit	
 homepod	8	HomePod	
+homework	6	homework
 hono	8	Hono	
 hostus	8	HostUS	
+hotel	6	hotel
 hotkey	8	hotkey	
 how's	8	how's	
 hr	9	HR	t
@@ -733,6 +793,7 @@ icelander	7	Icelander
 icelandic	7	Icelandic	
 icloud	8	iCloud	
 icmp	8	ICMP	
+icon	6	icon
 icp	8	ICP	
 icpc	8	ICPC	
 id	8	ID	
@@ -758,6 +819,7 @@ iklear	8	iKlear
 ill	8	ill	
 im	9	IM	t
 imac	9	iMac	p
+image	6	image
 imap	8	IMAP	
 imazing	8	iMazing	
 imba	8	IMBA	
@@ -769,19 +831,27 @@ immortalwrt	9	ImmortalWrt	p
 imore	8	iMore	
 imtoken	8	imToken	
 inboard	8	Inboard	
+income	6	income
+index	6	index
 india	7	India	
 indian	7	Indian	
 infineon	8	Infineon	
 influxdb	8	InfluxDB	
 infoq	8	InfoQ	
 innodb	8	InnoDB	
+input	6	input
+insert	6	insert
 instacast	8	Instacast	
 instagram	9	Instagram	p
+install	6	install
 instashare	8	Instashare	
 intel	8	Intel	
 intellij	8	IntelliJ	
 intensify	8	Intensify	
 internationalization	8	internationalization	
+internet	6	internet
+interview	6	interview
+invoice	6	invoice
 ios	9	iOS	p
 ip	9	IP	t
 ipack	8	iPack	
@@ -892,6 +962,7 @@ kubectl	8	kubectl
 kubernetes	9	Kubernetes	t
 kucoin	8	KuCoin	
 kuromis	8	Kuromis	
+label	6	label
 lamda	8	LaMDA	
 lan	9	LAN	t
 langchain	8	LangChain	
@@ -905,10 +976,12 @@ latin	7	Latin
 launcher	8	Launcher	
 launchpad	8	Launchpad	
 lcd	8	LCD	
+leader	6	leader
 leancloud	8	LeanCloud	
 leetcode	8	LeetCode	
 lemme	8	lemme	
 lenovo	8	Lenovo	
+lesson	6	lesson
 leveldb	8	LevelDB	
 lexisnexis	8	LexisNexis	
 lgbt	8	LGBT	
@@ -916,6 +989,7 @@ lgpl	8	LGPL
 lgtm	8	LGTM	
 libime	9	LibIME	p
 libra	7	Libra	
+library	6	library
 librechat	8	LibreChat	
 libreoffice	8	LibreOffice	
 librewolf	8	LibreWolf	
@@ -942,6 +1016,7 @@ localhost	9	localhost	t
 localization	8	localization	
 lockscreen	8	LockScreen	
 lof	9	LOF	t
+login	6	login
 logseq	8	Logseq	
 loki	8	Loki	
 lol	8	LOL	
@@ -971,13 +1046,17 @@ mailbox	8	Mailbox
 mailfence	8	Mailfence	
 maine	8	Maine	
 makerdao	8	MakerDAO	
+manager	6	manager
 manico	8	Manico	
 manjaro	8	Manjaro	
 maple	7	Maple	
 mappa	8	MAPPA	
 march	8	March	
+margin	6	margin
 mariadb	8	MariaDB	
 markdown	9	Markdown	p
+market	6	market
+marketing	6	marketing
 markmywords	8	MarkMyWords	
 mars	7	Mars	
 marsedit	8	MarsEdit	
@@ -999,17 +1078,22 @@ mccafe	8	McCafe
 mcp	8	MCP	
 mcu	8	MCU	
 mediatek	8	MediaTek	
+meeting	6	meeting
 megvii	7	Megvii	
 meilisearch	8	Meilisearch	
 meituan	7	Meituan	
 melvor	8	Melvor	
 memcached	8	Memcached	
+memory	6	memory
+menu	6	menu
 merge	9	merge	t
+message	6	message
 messari	8	Messari	
 messenger	8	Messenger	
 meta	8	Meta	
 metal	7	Metal	
 metamask	8	MetaMask	
+method	6	method
 microchip	8	Microchip	
 microsoft	9	Microsoft	p
 midjourney	9	Midjourney	p
@@ -1035,6 +1119,7 @@ mobatexteditor	8	MobaTextEditor
 mobaxterm	8	MobaXterm	
 mockup	8	mockup	
 mockups	8	mockups	
+model	6	model
 modelbest	7	ModelBest	
 mojave	8	Mojave	
 mojito	8	Mojito	
@@ -1061,6 +1146,7 @@ msn	8	MSN
 msvc	8	MSVC	
 mtv	8	MTV	
 multilingualization	8	multilingualization	
+music	6	music
 musixmatch	8	Musixmatch	
 musk	8	Musk	
 mustn't	8	mustn't	
@@ -1096,6 +1182,7 @@ netherlands	7	Netherlands
 netlify	8	Netlify	
 netscape	8	Netscape	
 netsetman	8	NetSetMan	
+network	6	network
 newapi	8	NewAPI	
 nexitally	8	Nexitally	
 nexus	7	Nexus	
@@ -1120,6 +1207,7 @@ nokia	8	Nokia
 noop	8	noop	
 norah	8	Norah	
 noria	8	Noria	
+note	6	note
 notebooklm	8	NotebookLM	
 notepad	8	Notepad	
 notion	9	Notion	p
@@ -1142,6 +1230,7 @@ nvm	8	nvm
 nvme	8	NVMe	
 o'reilly	8	O'Reilly	
 oauth	8	OAuth	
+object	6	object
 obs	9	OBS	t
 obsidian	9	Obsidian	p
 oc	8	OC	
@@ -1155,6 +1244,7 @@ odm	9	ODM	t
 odysee	8	Odysee	
 oem	9	OEM	t
 office	9	Office	p
+offline	6	offline
 ok	9	OK	t
 okey	7	okey	
 okr	9	OKR	t
@@ -1171,6 +1261,7 @@ onedrive	8	OneDrive
 onekey	8	OneKey	
 onenote	8	OneNote	
 oneplus	8	OnePlus	
+online	6	online
 oop	8	OOP	
 op	8	OP	
 openai	9	OpenAI	p
@@ -1199,6 +1290,7 @@ optimism	8	Optimism
 option	8	option	
 oracle	7	Oracle	
 orbiter	8	Orbiter	
+order	6	order
 originos	8	OriginOS	
 orion	7	Orion	
 orm	8	ORM	
@@ -1210,6 +1302,7 @@ oss	8	OSS
 otc	8	OTC	
 oughtn't	8	oughtn't	
 outlook	9	Outlook	p
+output	6	output
 outta	8	outta	
 oxc	8	Oxc	
 paas	8	PaaS	
@@ -1225,9 +1318,15 @@ pandas	9	Pandas	p
 pandoc	8	pandoc	
 panews	8	PANews	
 papermod	8	PaperMod	
+partner	6	partner
+party	6	party
+passport	6	passport
 passwall	8	passwall	
+password	6	password
+paste	6	paste
 patreon	8	Patreon	
 paxlovid	8	Paxlovid	
+payment	6	payment
 paypal	8	PayPal	
 pb	9	PB	t
 pc	8	PC	
@@ -1237,12 +1336,14 @@ pdf	9	PDF	t
 pdfs	8	PDFs	
 pe	9	PE	t
 pentium	8	Pentium	
+performance	6	performance
 permute	8	Permute	
 perplexity	9	Perplexity	p
 perplexityai	7	PerplexityAI	
 personalization	8	personalization	
 pgsql	8	pgSQL	
 philppines	7	Philppines	
+photo	6	photo
 photodesk	8	PhotoDesk	
 photoshop	8	Photoshop	
 php	8	PHP	
@@ -1258,14 +1359,19 @@ pingwest	8	PingWest
 pinterest	8	Pinterest	
 pionex	8	Pionex	
 pip	9	pip	t
+pipeline	6	pipeline
 pisces	7	Pisces	
+pixel	6	pixel
 pixelmator	8	Pixelmator	
 pixijs	8	PixiJS	
 pixiv	8	pixiv	
+pizza	6	pizza
 pk	8	PK	
 pkgbuild	8	PKGBUILD	
+plan	6	plan
 plantuml	8	PlantUML	
 plausible	8	Plausible	
+player	6	player
 playstation	8	PlayStation	
 playwright	8	Playwright	
 plex	9	Plex	p
@@ -1285,6 +1391,7 @@ polymarket	8	Polymarket
 popcap	8	PopCap	
 popclip	8	PopClip	
 pornhub	8	Pornhub	
+portfolio	6	portfolio
 portugal	7	Portugal	
 portuguese	7	Portuguese	
 postgres	8	Postgres	
@@ -1300,13 +1407,22 @@ pppoe	8	PPPoE
 ppt	9	PPT	t
 pr	9	PR	t
 presearch	8	PreSearch	
+presentation	6	presentation
 presto	7	presto	
 prettier	8	Prettier	
+price	6	price
+print	6	print
 printscreen	8	PrintScreen	
 privoxy	8	Privoxy	
+process	6	process
+product	6	product
+profit	6	profit
+progress	6	progress
+project	6	project
 prometheus	8	Prometheus	
 promotee	8	Promotee	
 prompt	9	prompt	t
+proposal	6	proposal
 protobuf	8	protobuf	
 protonmail	8	ProtonMail	
 proxifier	8	Proxifier	
@@ -1370,11 +1486,17 @@ regulex	7	Regulex
 reits	9	REITs	t
 remote	7	Remote	
 renesas	8	Renesas	
+reply	6	reply
+report	6	report
 rescuetime	8	RescueTime	
+research	6	research
 resharper	8	ReSharper	
+response	6	response
 restful	8	RESTful	
+resume	6	resume
 retina	7	Retina	
 return	8	return	
+review	6	review
 rfc	8	RFC	
 rfcs	8	RFCs	
 rft	8	RFT	
@@ -1385,6 +1507,7 @@ rime	9	Rime	p
 rimworld	8	RimWorld	
 rion	8	RION	
 risc	8	RISC	
+risk	6	risk
 rna	8	RNA	
 rocketmq	8	RocketMQ	
 rocksdb	8	RocksDB	
@@ -1419,20 +1542,26 @@ sanedesk	8	SaneDesk
 sata	8	SATA	
 saturday	8	Saturday	
 saucony	8	Saucony	
+scan	6	scan
+schedule	6	schedule
 scorpio	7	Scorpio	
 scotland	7	Scotland	
 scots	7	Scots	
 scottish	7	Scottish	
 scrapbook	8	Scrapbook	
+screen	6	screen
 screenfloat	8	ScreenFloat	
 screenflow	8	ScreenFlow	
+script	6	script
 scrivener	8	Scrivener	
 sddm	8	SDDM	
 sdk	9	SDK	t
+search	6	search
 searxng	8	SearXNG	
 seedance	8	Seedance	
 segger	8	SEGGER	
 segmentfault	8	SegmentFault	
+send	6	send
 sensetime	7	SenseTime	
 sensevoice	9	SenseVoice	p
 seo	8	SEO	
@@ -1442,7 +1571,10 @@ sequoia	8	Sequoia
 server	9	server	t
 servercat	8	ServerCat	
 serverless	8	serverless	
+service	6	service
+session	6	session
 setapp	8	Setapp	
+settings	6	settings
 sfc	8	SFC	
 sftp	8	SFTP	
 shadcn	8	Shadcn	
@@ -1450,6 +1582,7 @@ shadowrocket	8	Shadowrocket
 shadowsocks	8	Shadowsocks	
 shan't	8	shan't	
 shardingsphere	8	ShardingSphere	
+share	6	share
 sharex	8	ShareX	
 she'd	8	she'd	
 she'll	8	she'll	
@@ -1461,12 +1594,14 @@ shengshu	7	Shengshu
 shift	8	shift	
 shitwork	8	shitwork	
 shopify	8	Shopify	
+shopping	6	shopping
 shottr	8	Shottr	
 shouldn't	8	shouldn't	
 sideload	8	sideload	
 sideloading	8	sideloading	
 sider	8	sider	
 sigmaos	8	SigmaOS	
+signal	6	signal
 simplenote	8	Simplenote	
 singapore	7	Singapore	
 siri	8	Siri	
@@ -1480,6 +1615,7 @@ smtp	8	SMTP
 snagit	8	Snagit	
 snowflake	7	Snowflake	
 socks	8	SOCKS	
+software	6	software
 sogouspider	8	SogouSpider	
 solana	8	Solana	
 solidity	8	Solidity	
@@ -1487,6 +1623,8 @@ solidjs	8	SolidJS
 solscan	8	Solscan	
 sony	8	Sony	
 sora	9	Sora	p
+sorry	6	sorry
+sort	6	sort
 sos	8	SOS	
 sourcemonitor	8	SourceMonitor	
 sourcetree	8	Sourcetree	
@@ -1515,15 +1653,23 @@ ssl	8	SSL
 stabilityai	7	StabilityAI	
 stabledb	8	stabledb	
 stacksocial	8	StackSocial	
+standard	6	standard
 starbucks	9	Starbucks	p
 starknet	8	Starknet	
 starlark	8	Starlark	
 starlink	8	Starlink	
+status	6	status
 steam	9	Steam	p
 steamos	8	SteamOS	
 stepfun	7	StepFun	
+stock	6	stock
+storage	6	storage
 storj	8	Storj	
+story	6	story
 strapi	8	Strapi	
+strategy	6	strategy
+string	6	string
+style	6	style
 submodule	8	submodule	
 submodules	8	submodules	
 substack	8	Substack	
@@ -1532,6 +1678,8 @@ sumatra	8	Sumatra
 sunday	8	Sunday	
 supabase	8	Supabase	
 superlist	8	Superlist	
+supplier	6	supplier
+support	6	support
 surface	7	Surface	
 surrealdb	8	SurrealDB	
 sushiswap	8	SushiSwap	
@@ -1551,9 +1699,11 @@ symfony	8	Symfony
 syncthing	8	Syncthing	
 synology	9	Synology	p
 synthesia	8	synthesia	
+system	6	system
 systemctl	8	systemctl	
 systemd	8	systemd	
 tab	8	tab	
+table	6	table
 tabledb	8	tabledb	
 tableplus	8	TablePlus	
 tabliss	8	tabliss	
@@ -1565,6 +1715,7 @@ tauri	8	Tauri
 taurus	7	Taurus	
 tcp	8	TCP	
 tdengine	8	TDengine	
+team	6	team
 teamcity	8	TeamCity	
 teams	9	Teams	p
 teamviewer	8	TeamViewer	
@@ -1572,8 +1723,10 @@ techweb	8	TechWeb
 ted	8	TED	
 telegram	9	Telegram	p
 television	8	television	
+template	6	template
 temu	8	Temu	
 tencent	8	Tencent	
+tennis	6	tennis
 tensorflow	8	TensorFlow	
 terminal	7	Terminal	
 termius	8	Termius	
@@ -1581,7 +1734,9 @@ termux	8	Termux
 terraform	8	Terraform	
 terraria	8	Terraria	
 tesla	9	Tesla	p
+test	6	test
 testflight	8	TestFlight	
+testing	6	testing
 tether	8	Tether	
 texshop	8	Texshop	
 textastic	8	Textastic	
@@ -1590,8 +1745,10 @@ textmate	8	TextMate
 textwrangler	8	TextWrangler	
 thai	7	Thai	
 thailand	7	Thailand	
+thanks	6	thanks
 thanksgiving	7	Thanksgiving	
 thanos	8	Thanos	
+theme	6	theme
 theseus	8	Theseus	
 they'd	8	they'd	
 they'll	8	they'll	
@@ -1623,9 +1780,12 @@ toml	8	TOML
 totp	8	TOTP	
 tpm	8	TPM	
 tpu	9	TPU	t
+trade	6	trade
+trading	6	trading
 tradingview	8	TradingView	
 trae	8	Trae	
 traefik	8	traefik	
+training	6	training
 transformer	9	transformer	t
 translation	8	translation	
 trello	8	Trello	
@@ -1674,7 +1834,9 @@ unity	8	Unity
 uno	8	Uno	
 unocss	8	UnoCSS	
 unraid	9	Unraid	p
+update	6	update
 upic	8	uPic	
+upload	6	upload
 upnp	8	UPnP	
 upscayl	8	Upscayl	
 uri	8	URI	
@@ -1688,6 +1850,7 @@ usdc	8	USDC
 usde	8	USDe	
 usds	8	USDS	
 usdt	8	USDT	
+user	6	user
 usr	8	usr	
 ussr	8	USSR	
 utc	8	UTC	
@@ -1697,6 +1860,7 @@ uuid	8	UUID
 ux	9	UX	t
 valhalla	8	Valhalla	
 valine	8	Valine	
+value	6	value
 valve	7	Valve	
 vanilla	8	Vanilla	
 vasp	8	VASP	
@@ -1707,6 +1871,7 @@ vercel	9	Vercel	p
 verilog	8	Verilog	
 versions	8	Versions	
 vhdl	8	VHDL	
+video	6	video
 vim	8	Vim	
 vimium	8	Vimium	
 viml	8	VimL	
@@ -1727,6 +1892,7 @@ vlc	9	VLC	t
 vless	8	VLESS	
 vmess	8	VMess	
 vmware	8	VMware	
+voice	6	voice
 voip	8	VoIP	
 volte	8	VoLTE	
 vowifi	8	VoWiFi	
@@ -1742,6 +1908,7 @@ wales	7	Wales
 waline	8	Waline	
 wan	9	WAN	t
 wappalyzer	8	Wappalyzer	
+warning	6	warning
 wasm	8	Wasm	
 wasmedge	8	WasmEdge	
 wasmtime	8	Wasmtime	
@@ -1766,10 +1933,13 @@ webm	8	WebM
 webp	8	WebP	
 webpack	8	webpack	
 webrtc	8	WebRTC	
+website	6	website
 websocket	8	WebSocket	
 webstorm	8	WebStorm	
 wechat	8	WeChat	
 wednesday	8	Wednesday	
+weekend	6	weekend
+welcome	6	welcome
 well	8	well	
 welsh	7	Welsh	
 weren't	8	weren't	
