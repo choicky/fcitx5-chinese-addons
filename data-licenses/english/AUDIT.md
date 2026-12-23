@@ -11,7 +11,7 @@ TSV, tab-separated. Lines beginning with `#` are comments; blank lines are
 skipped. Each data row is:
 
 ```
-key <TAB> tier <TAB> display <TAB> flags
+key <TAB> tier <TAB> display [<TAB> flags]
 ```
 
   * `key` — folded ASCII lowercase lookup form. The loader accepts
@@ -22,7 +22,7 @@ key <TAB> tier <TAB> display <TAB> flags
     for brands and acronyms). Empty means display equals key.
   * `flags` — comma-separated subset of `{p, t, l}` where `p` = proper noun,
     `t` = technical term, `l` = literal-only (accept as typed but excluded
-    from completion fan-out). May be empty.
+    from completion fan-out). May be empty or omitted.
 
 Rows that fail to parse are silently skipped; the loader never aborts, so a
 missing or malformed resource cannot break Pinyin initialization (§22).
@@ -70,7 +70,8 @@ APK pipeline). Since 2026-10-12 (fusion Decision D079) the script:
      apostrophes (no leading/trailing apostrophe); digit, hyphen, space and
      punctuation forms (`.DS_Store`, `New York`, `K8s`, …) are skipped,
      never admitted by engine changes. Tiers come from list membership
-     only — Ice en_ext=8, Frost en_ext=7, curated=9 — coarse source-local
+     only — proper/technical=9, Ice en_ext=8, Frost en_ext=7,
+     common.allow=6 — coarse source-local
      commonness, not imported per-word frequency.
   3. Resolves case collisions deterministically: a fold key's display comes
      from the highest-priority source carrying it (Ice > Frost; within a
@@ -91,6 +92,9 @@ APK pipeline). Since 2026-10-12 (fusion Decision D079) the script:
      that was never implemented and never shipped; the generator's merge
      step and the committed rows for `apple→Apple`, `google→Google`,
      `java→Java` are the record.)
+     The owner-approved `common.allow` adds only lowercase words at tier 6.
+     The generator rejects invalid spellings, overlaps and filtered entries.
+     These rows omit the optional flags field.
   4. Applies the pinned MIT-licensed severe profanity list by key (plus
      simple inflections) after the curated merge, as a structural content
      guard independent of upstream filtering.
@@ -117,14 +121,12 @@ actually needs, and canonical display casing. None are consumed at compile
 time; they are inputs to `tools/prepare_english_lexicon.sh`.
 
   * **Rime Ice** (`github.com/iDvel/rime-ice`) — **selected as the primary
-    English vocabulary** (fusion D079): `en_dicts/en.dict.yaml` +
-    `en_dicts/en_ext.dict.yaml` are a maintained, curated ~24k common-word
-    list with proper-noun casing preserved, built for exactly this
-    Chinese-English mixed-input use. License: GPL-3.0-only.
+    English vocabulary** (D079, narrowed by R59). Only the
+    `en_dicts/en_ext.dict.yaml` supplement supplies upstream words.
+    License: GPL-3.0-only.
   * **Rime Frost** (`github.com/gaboolic/rime-frost`) — **selected as the
-    supplement**: its same two files contribute only folded keys absent
-    from Ice (~150). License: GPL-3.0-only (already accepted for the
-    released Frost *Chinese* dictionary set under D040).
+    supplement**. Its `en_ext.dict.yaml` contributes folded keys absent
+    from Ice. License: GPL-3.0-only.
   * **License analysis for the derived TSV.** The upstreams are
     GPL-3.0-only word data; the generator's merge (fold, dedupe, tier by
     list membership, curated display overrides) is adaptation, so the
@@ -470,11 +472,34 @@ Alternative considered and rejected:
     LF"). Placement and ranking semantics are untouched; the restored words
     become new English evidence only for their own raws.
 
+  * **2026-12-23 — owner decision for Android and Windows.** Add the
+    169 office, computer, business and daily words in `common.allow`.
+    All are distinct, absent from the previous resource and pass the filter.
+    Tier 6 ranks below every previous source (7–9), preserving priority for
+    existing brands and technical terms when the oracle caps completions at
+    four per span. The general `en.dict.yaml` lists remain excluded. The
+    lexicon grows from 1,850 to 2,019 rows. Eight curated `office-it` entries
+    in `cn_en.allow` bring the phrase table from 338 to 346. Neither table
+    removes or changes any existing row. Both Rime pins remain fixed.
+    `agent` already ships at tier 9.
+
+    Whole-input `l:ai` offers AI after the Chinese head. Positions count
+    non-symbol candidates. With the shipped symbols enabled, 爱 carries
+    ♥️, 💓 and 😍 before AI. Latin phrase tokens match regardless of case,
+    so AI precedes the typed form for `Ai` and `aI`. The seven compounds
+    also match mixed case. Like other system phrases, these selections
+    do not train the English user lexicon. Existing learning and user
+    customphrase files retain their paths, formats and precedence.
+
+    The test matrix sets `VAsQuickphrase=False`. With the product default,
+    full pinyin routes initial lowercase `v` to Quick Phrase, so `video`,
+    `value` and `voice` are unreachable there. Shuangpin is unaffected.
+
 ## 7. Package size and performance (targets, not measured)
 
   * Target entry count: a curated common-word core, not a maximal
     spelling inventory. After R59's en_ext narrowing and the common-word
-    restoration the resource holds ~1.85k entries (D079 policy; the earlier
+    restoration the resource holds 2,019 entries (D079 policy; the earlier
     ~22.5k Ice/Frost full-inventory figure and the 60k–120k SCOWL-era target
     are retired).
   * Target TSV byte size: ≤ 3 MB uncompressed after tier quantization; no

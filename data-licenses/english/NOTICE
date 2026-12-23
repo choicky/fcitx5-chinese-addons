@@ -13,13 +13,13 @@ from the pinned commits above.
 
 The shipped TSV contains lower-case lookup keys, a coarse list-membership
 tier integer, the upstream surface spelling, and repository-curated
-proper/technical allow-list entries ((C) 2026 Fcitx5 Fusion contributors).
+proper, technical and common words ((C) 2026 Fcitx5 Fusion contributors).
 The pinned MIT-licensed severe profanity list is applied by key at
 generation time. No frequency-rank corpus content is included.
 
-SHA-256: d378c0ab81be9259ca5768cab2a13531cf2cabca529ecb40e52f6b13e6248ba4
-Bytes:   33118
-Entries: 1850
+SHA-256: 96321b9f425255fe7565be51e2634c51a7ccf6563d49fa7dbe0c26a9834f5386
+Bytes:   35961
+Entries: 2019
 
 System Chinese-English phrases (cn_en_phrases.tsv)
 
@@ -30,11 +30,11 @@ stored once as a profile-independent sequence of Latin segments and canonical
 LibIME pinyin syllables, validated against LibIME and cross-checked against
 Rime Ice's per-profile Shuangpin variants. Adult/vulgar, game/anime/film/
 fandom, specialised academic jargon and niche brand/meme entries are removed
-by data-licenses/english/cn_en.deny; curated finance/trade phrases are added
+by data-licenses/english/cn_en.deny; curated finance/trade and AI phrases are added
 from data-licenses/english/cn_en.allow. Owner review files are committed beside
 data-licenses/english/cn_en.json as cn_en-kept.md and cn_en-removed.md.
 
-SHA-256: 5adc43391d85609fab7b49fa8ce94fb1c36b41398175cf58a2df21a0d32efa05
-Bytes:   7584
-Entries: 338
+SHA-256: dbb3de38dde0ab21566931e7be1b78f229260f791f49479763fbb0d596ebc47f
+Bytes:   7790
+Entries: 346
 Removed: 184

@@ -217,7 +217,7 @@ int main() {
 #else
         check(false, "floor: FUSION_ENGLISH_LEXICON_PATH not defined");
 #endif
-        // R59 narrowed the shipped lexicon to en_ext + curated (~1.8k entries).
+        // R59 uses en_ext plus curated entries, including common.allow.
         check(realLex.size() >= 1500,
               "floor: shipped resource has >= 1500 entries");
 

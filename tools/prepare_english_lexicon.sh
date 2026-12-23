@@ -16,7 +16,10 @@
 #   * curated proper/technical entries stay on top (tier 9), Ice en_ext below
 #     them (tier 8), Frost en_ext below that (tier 7); no frequency import.
 #
-# It also prepares the system Chinese-English phrase table from Rime Ice's
+# The owner decision of 2026-12-23 adds only common.allow at tier 6.
+# The general en.dict vocabularies remain excluded.
+#
+# The script also prepares the system Chinese-English phrase table from Rime Ice's
 # cn_en.txt (full-pinyin source of truth), storing each phrase once as a
 # profile-independent sequence of Latin (`l:...`) and canonical LibIME pinyin
 # syllable (`p:...`) tokens. Every syllable is validated against LibIME's
@@ -24,7 +27,7 @@
 # per-profile Shuangpin variants using LibIME's ShuangpinProfile. Adult/vulgar,
 # game/anime/film/fandom, specialised academic jargon and niche brand/meme
 # entries are filtered through data-licenses/english/cn_en.deny, and curated
-# finance/trade phrases are added from data-licenses/english/cn_en.allow. The
+# finance/trade and AI phrases are added from data-licenses/english/cn_en.allow. The
 # user's customphrase file is a different, writable file and is not involved.
 #
 # Usage:
@@ -63,7 +66,7 @@ UPSTREAM_FROST_COMMIT="f1bc68b308adcca916c51bcaad25a267876e6efe"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ALLOW_DIR="$REPO_ROOT/data-licenses/english"
 
-for f in proper.allow technical.allow profanity-severe.allow cn_en.allow cn_en.deny; do
+for f in proper.allow technical.allow common.allow profanity-severe.allow cn_en.allow cn_en.deny; do
   [[ -r "$ALLOW_DIR/$f" ]] || { echo "ERROR: missing $ALLOW_DIR/$f" >&2; exit 4; }
 done
 
@@ -177,6 +180,19 @@ for name, flag in (("proper.allow", "p"), ("technical.allow", "t")):
             k = w.lower()
             merged[k] = (9, w, flag)
 
+# Keep every existing spelling and its tier. Fail on overlaps so the
+# reviewed common list cannot silently change or lose an entry.
+common = set()
+with open(os.path.join(allow_dir, "common.allow"), encoding="utf-8") as fh:
+    for lineno, line in enumerate(fh, 1):
+        word = line.split("#", 1)[0].strip()
+        if not word:
+            continue
+        if not re.fullmatch("[a-z]+", word) or word in merged:
+            sys.exit(f"ERROR: common.allow:{lineno}: invalid or duplicate word {word!r}")
+        common.add(word)
+        merged[word] = (6, word, "")
+
 with open(os.path.join(allow_dir, "profanity-severe.allow"), encoding="utf-8") as fh:
     offensive = {
         line.split("#", 1)[0].strip().lower()
@@ -191,6 +207,8 @@ for k in list(merged):
                else set()))
         for base in offensive
     ):
+        if k in common:
+            sys.exit(f"ERROR: common.allow: filtered word {k!r}")
         merged.pop(k, None)
 
 with open(out, "w", encoding="utf-8") as fh:
@@ -205,12 +223,15 @@ with open(out, "w", encoding="utf-8") as fh:
     fh.write("# plus curated proper/technical allow-list entries (tier 9;\n")
     fh.write("#         a colliding folded key takes the curated canonical display;\n")
     fh.write("#         the lowercase literal stays a parallel arc, D071).\n")
+    fh.write("# plus owner-approved common words from common.allow (tier 6).\n")
     fh.write("# keys filtered to the reachable input alphabet: letters with optional\n")
     fh.write("#         internal apostrophes; digits/hyphens/spaces/punctuation skipped.\n")
-    fh.write("# format: key<TAB>tier<TAB>display<TAB>flags{p,t,l}\n")
+    fh.write("# format: key<TAB>tier<TAB>display[<TAB>flags{p,t,l}]\n")
     for k in sorted(merged):
         t, display, flags = merged[k]
-        fh.write(f"{k}\t{t}\t{display}\t{flags}\n")
+        # Omit the optional empty flags field on new common rows only.
+        suffix = "" if k in common else f"\t{flags}"
+        fh.write(f"{k}\t{t}\t{display}{suffix}\n")
 PYEOF
 
 # --- manifest + NOTICE (English lexicon) -----------------------------------
@@ -241,10 +262,10 @@ cat > "$MANIFEST" <<JSON
       "license": "GPL-3.0-only"
     }
   ],
-  "tiering": "list membership only: Ice en_ext=8, Frost en_ext=7; curated proper/technical entries ship at tier 9; no per-word upstream frequency is imported",
+  "tiering": "list membership only: Ice en_ext=8, Frost en_ext=7; curated proper/technical entries ship at tier 9; common words at tier 6; no per-word upstream frequency is imported",
   "key_filter": "reachable input alphabet: ASCII letters with optional internal apostrophes (PinyinEngine::keyEvent); digits/hyphens/spaces/punctuation forms skipped",
   "frequency_source": "none - no frequency-rank corpus is consumed",
-  "curated": ["data-licenses/english/proper.allow", "data-licenses/english/technical.allow"],
+  "curated": ["data-licenses/english/proper.allow", "data-licenses/english/technical.allow", "data-licenses/english/common.allow"],
   "offensive_filter": "data-licenses/english/profanity-severe.allow (MIT; canonical severe entries)",
   "removed_groups": ["生活大爆炸 & 老友记 (sitcom character names)"],
   "sha256": "${SHA}",
@@ -641,7 +662,7 @@ for prof, relpath in VARIANT_FILES:
 with open(phrases_out, "w", encoding="utf-8", newline="\n") as fh:
     fh.write("# cn_en_phrases.tsv - profile-independent system Chinese-English phrases (R59)\n")
     fh.write("# source: Rime Ice en_dicts/cn_en.txt (full-pinyin source of truth, GPL-3.0-only)\n")
-    fh.write("#         + curated finance/trade phrases in data-licenses/english/cn_en.allow\n")
+    fh.write("#         + curated finance/trade and AI phrases in data-licenses/english/cn_en.allow\n")
     fh.write("#         filtered by data-licenses/english/cn_en.deny; pins and SHA: cn_en.json\n")
     fh.write("# format: tokens<TAB>text  (tokens: space-separated l:<latin> and p:<pinyin>)\n")
     for tok_str in sorted(table):
@@ -750,7 +771,7 @@ from the pinned commits above.
 
 The shipped TSV contains lower-case lookup keys, a coarse list-membership
 tier integer, the upstream surface spelling, and repository-curated
-proper/technical allow-list entries ((C) 2026 Fcitx5 Fusion contributors).
+proper, technical and common words ((C) 2026 Fcitx5 Fusion contributors).
 The pinned MIT-licensed severe profanity list is applied by key at
 generation time. No frequency-rank corpus content is included.
 
@@ -767,7 +788,7 @@ stored once as a profile-independent sequence of Latin segments and canonical
 LibIME pinyin syllables, validated against LibIME and cross-checked against
 Rime Ice's per-profile Shuangpin variants. Adult/vulgar, game/anime/film/
 fandom, specialised academic jargon and niche brand/meme entries are removed
-by data-licenses/english/cn_en.deny; curated finance/trade phrases are added
+by data-licenses/english/cn_en.deny; curated finance/trade and AI phrases are added
 from data-licenses/english/cn_en.allow. Owner review files are committed beside
 data-licenses/english/cn_en.json as cn_en-kept.md and cn_en-removed.md.
 

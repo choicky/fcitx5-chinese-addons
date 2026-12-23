@@ -12,6 +12,8 @@
 //
 // All per-profile key sequences are derived from LibIME's ShuangpinProfile
 // rather than hand-written tables.
+#include "../im/pinyin/mixed/placement.h"
+#include "../im/pinyin/symboldictionary.h"
 #include "testdir.h"
 #include "testfrontend_public.h"
 
@@ -23,10 +25,14 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <map>
+#include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -241,8 +247,254 @@ struct ProfileSpec {
     libime::ShuangpinBuiltinProfile builtin;
 };
 
-void runSuite(Instance *instance) {
-    instance->eventDispatcher().schedule([instance]() {
+// Exercise the shipped symbols in a separate process so the existing R59
+// cases keep their original resource set. Compare the visible prefix against
+// the non-symbol list expanded with the actual dictionary, including emoji.
+void testCommon(AddonInstance *pinyin, AddonInstance *tf, const ICUUID &uuid,
+                InputContext *ic, const ProfileSpec &spec, RawConfig cfg,
+                const std::shared_ptr<libime::ShuangpinProfile> &sp) {
+    const std::string tag = std::string(spec.label) + " ";
+    std::ifstream file(TESTING_SOURCE_DIR "/im/pinyin/symbols");
+    SymbolDict symbols;
+    symbols.load(file);
+    check(symbols.lookup("爱") != nullptr, tag + "shipped symbols");
+    std::map<std::string, std::vector<std::string>> expected;
+    std::map<std::string, std::string> chineseHeads;
+    auto expect = [&](const std::string &raw, const std::string &text,
+                      int limit, const std::string &also = "") {
+        typeRaw(tf, uuid, ic, raw);
+        auto list = getCandidates(ic);
+        int i = indexOf(list, text);
+        check(i >= 0 && i < limit,
+              tag + raw + " offers " + text + " index=" + std::to_string(i));
+        // Only compare the tested prefix. Lower classical alternatives can
+        // differ on tied LibIME scores between independent decodes.
+        if (!also.empty()) {
+            const int other = indexOf(list, also);
+            check(other >= 0 && other < 5, tag + raw + " preserves " + also);
+            i = std::max(i, other);
+        }
+        if (i >= 0)
+            list.resize(i + 1);
+        expected[raw] = list;
+        return list;
+    };
+    cfg.setValueByPath("SymbolsEnabled", "False");
+    pinyin->setConfig(cfg);
+    const std::string_view name = spec.label;
+    const std::string head = name == "Ziguang" ? "吃"
+                             : name == "ABC"   ? "之"
+                                               : "爱";
+    for (const auto &[raw, first, second] :
+         std::vector<std::tuple<std::string, std::string, std::string>>{
+             {"ai", head, "AI"},
+             {"AI", "AI", "A"},
+             {"Ai", "AI", "Ai"},
+             {"aI", "AI", "aI"}}) {
+        const auto list = expect(raw, first, 1, second);
+        check(list.size() >= 2 && list[1] == second,
+              tag + raw + " second " + second);
+    }
+    struct Phrase {
+        const char *text;
+        std::vector<std::string> syllables;
+    };
+    for (const auto &phrase :
+         std::vector<Phrase>{{"AI模型", {"mo", "xing"}},
+                             {"AI助手", {"zhu", "shou"}},
+                             {"AI工具", {"gong", "ju"}},
+                             {"AI技术", {"ji", "shu"}},
+                             {"AI生成", {"sheng", "cheng"}},
+                             {"AI应用", {"ying", "yong"}},
+                             {"AI编程", {"bian", "cheng"}}}) {
+        const auto keys = encodeSyllables(phrase.syllables, sp.get());
+        expect("ai" + keys, phrase.text, 2);
+        for (const std::string prefix : {"Ai", "aI"}) {
+            expect(prefix + keys, phrase.text, 1,
+                   prefix + std::string(phrase.text).substr(2));
+        }
+    }
+    if (!spec.isCustom) {
+        std::ifstream words(TESTING_SOURCE_DIR
+                            "/data-licenses/english/common.allow");
+        std::string word;
+        std::set<std::string> seen;
+        while (std::getline(words, word)) {
+            if (word.empty() || word.front() == '#')
+                continue;
+            seen.insert(word);
+            const auto list = expect(word, word, 3);
+            if (isStrongChinese(word, spec.isShuangpin, sp)) {
+                chineseHeads[word] = list.empty() ? "" : list.front();
+            }
+        }
+        check(seen.size() == 169, tag + "169 distinct common words");
+    }
+    if (!sp || (spec.builtin == libime::ShuangpinBuiltinProfile::Ziranma &&
+                !spec.isCustom)) {
+        expect("agent", "agent", 3);
+        expect(encodeSyllables({"xie"}, sp.get()) + "agent", "写agent", 5);
+        expect(encodeSyllables({"yong"}, sp.get()) + "agent", "用agent", 5);
+        auto raw = encodeSyllables({"wo"}, sp.get()) + "ai";
+        typeRaw(tf, uuid, ic, raw);
+        const auto list = getCandidates(ic);
+        check(indexOf(list, "我AI") < 0 && indexOf(list, "我ai") < 0,
+              tag + "R1 inside " + raw);
+    }
+    cfg.setValueByPath("SymbolsEnabled", "True");
+    pinyin->setConfig(cfg);
+    for (const auto &[raw, list] : expected) {
+        typeRaw(tf, uuid, ic, raw);
+        auto visible = getCandidates(ic);
+        std::vector<std::string> expanded;
+        for (const auto &item : list) {
+            expanded.push_back(item);
+            if (const auto *extra = symbols.lookup(item)) {
+                expanded.insert(expanded.end(), extra->begin(), extra->end());
+            }
+        }
+        check(!expanded.empty() && visible.size() >= expanded.size() &&
+                  std::equal(expanded.begin(), expanded.end(), visible.begin()),
+              tag + raw + " visible order with symbols");
+    }
+    cfg.setValueByPath("SpellEnabled", "False");
+    pinyin->setConfig(cfg);
+    // The classical decoder can include literal letters even in a strong
+    // reading (Xiaohe table -> 他bl恶). Preserve its exact first candidate.
+    for (const auto &[word, head] : chineseHeads) {
+        typeRaw(tf, uuid, ic, word);
+        const auto classical = getCandidates(ic);
+        check(!classical.empty() && hasHan(head) && classical.front() == head,
+              tag + word + " preserves Chinese first");
+    }
+    for (const auto &[raw, text] :
+         std::vector<std::pair<std::string, std::string>>{
+             {"ai", "AI"},
+             {"report", "report"},
+             {"ai" + encodeSyllables({"mo", "xing"}, sp.get()), "AI模型"}}) {
+        typeRaw(tf, uuid, ic, raw);
+        check(indexOf(getCandidates(ic), text) < 0,
+              tag + raw + " SpellEnabled off");
+    }
+}
+
+constexpr char seed[] = "#schema=1\nai\t7\t100\t200\tAI\n";
+
+std::string readLearning(const std::filesystem::path &path) {
+    std::ifstream in(path);
+    return {std::istreambuf_iterator<char>(in), {}};
+}
+
+void testLearning(Instance *instance, AddonInstance *tf, const ICUUID &uuid,
+                  InputContext *ic, bool seeded) {
+    const auto path = std::filesystem::path(std::getenv("FCITX_DATA_HOME")) /
+                      "pinyin" / "mixed_english_user.tsv";
+    typeRaw(tf, uuid, ic, "aimoxing");
+    const auto custom = getCandidates(ic);
+    check(indexOf(custom, "我的模型") == 0 && indexOf(custom, "AI模型") == 1,
+          "user customphrase precedes system phrase");
+    auto select = [tf, uuid, ic](const std::string &raw,
+                                 const std::string &text) {
+        typeRaw(tf, uuid, ic, raw);
+        auto list = getCandidates(ic);
+        auto idx = indexOf(list, text);
+        check(idx >= 0 && idx < 3, raw + " selection");
+        if (raw == "ai")
+            check(idx == 1 && list[0] == "爱", "learned ai retains 爱 AI");
+        if (idx < 0)
+            return;
+        tf->call<ITestFrontend::pushCommitExpectation>(text);
+        ic->inputPanel()
+            .candidateList()
+            ->toBulk()
+            ->candidateFromAll(idx)
+            .select(ic);
+    };
+    select("ai", "AI");
+    // English persistence runs on the dispatcher. Observe each selection
+    // after its queued work and before the next selection can write.
+    instance->eventDispatcher().schedule([instance, path, seeded, select] {
+        check(seeded ? readLearning(path) == seed
+                     : !std::filesystem::exists(path),
+              "AI does not write English learning");
+        select("report", "report");
+        instance->eventDispatcher().schedule([instance, path, seeded] {
+            const auto data = readLearning(path);
+            check(data.starts_with(seeded ? seed : "#schema=1\nreport\t") &&
+                      data.find("\nreport\t1\t") != std::string::npos &&
+                      data.ends_with("\treport\n"),
+                  "report learned and previous ai entry loaded and preserved");
+            instance->exit();
+        });
+    });
+}
+
+// Compare mixed top-1 to the classical decoder in the same fresh profile.
+// The review also compares these streams to the previous shipped resources.
+void testChinese(AddonInstance *pinyin, AddonInstance *tf, const ICUUID &uuid,
+                 InputContext *ic, const ProfileSpec &spec, RawConfig cfg,
+                 const libime::ShuangpinProfile *sp) {
+    const std::string name = spec.label;
+    if (name != "FullPinyin" && name != "Ziranma" && name != "Xiaohe" &&
+        name != "MS")
+        return;
+    std::vector<std::string> keys;
+    auto encode = [&](std::string reading) {
+        std::istringstream in(reading);
+        std::vector<std::string> syllables;
+        for (std::string s; in >> s;)
+            syllables.push_back(s);
+        keys.push_back(encodeSyllables(syllables, sp));
+    };
+    std::ifstream in(TESTING_SOURCE_DIR "/test/r59-readings.txt");
+    for (std::string line; std::getline(in, line);) {
+        if (!line.empty() && line.front() != '#')
+            encode(line);
+    }
+    check(keys.size() >= 500, "Chinese word coverage");
+    const auto words = keys.size();
+    for (const char *subject :
+         {"wo", "ni", "ta", "wo men", "ta men", "xiao wang", "xiao li",
+          "lao shi", "tong shi", "jing li"}) {
+        for (const char *predicate :
+             {"jin tian shang ban",    "ming tian xiu xi",
+              "zheng zai kai hui",     "yi jing dao le",
+              "yao qu bei jing",       "xiang he ka fei",
+              "gang gang hui lai",     "hai zai gong zuo",
+              "zhun bei chu fa",       "zai deng che",
+              "xi huan yin yue",       "xu yao bang zhu",
+              "zheng zai xie bao gao", "shou dao le you jian",
+              "xia wu you kong",       "wan shang jia ban",
+              "qu guo shang hai",      "mei you wen ti",
+              "ke yi chu fa le",       "xiang mai dian nao"}) {
+            encode(std::string(subject) + " " + predicate);
+        }
+    }
+    check(keys.size() - words == 200, "Chinese sentence coverage");
+    std::vector<std::string> heads;
+    for (const char *setting : {"classical", "False", "True"}) {
+        const bool classical = std::string_view(setting) == "classical";
+        cfg.setValueByPath("SpellEnabled", classical ? "False" : "True");
+        cfg.setValueByPath("SymbolsEnabled", classical ? "False" : setting);
+        pinyin->setConfig(cfg);
+        for (size_t i = 0; i < keys.size(); ++i) {
+            typeRaw(tf, uuid, ic, keys[i]);
+            const auto list = ic->inputPanel().candidateList();
+            const auto head = list && !list->empty()
+                                  ? list->candidate(0).text().toString()
+                                  : std::string{};
+            if (classical)
+                heads.push_back(head);
+            else
+                check(!head.empty() && head == heads[i],
+                      name + " " + keys[i] + " symbols=" + setting +
+                          " expected " + heads[i] + " got " + head);
+        }
+    }
+}
+
+void runSuite(Instance *instance, std::string mode) {
+    instance->eventDispatcher().schedule([instance, mode]() {
         auto *pinyin = instance->addonManager().addon("pinyin", true);
         FCITX_ASSERT(pinyin);
         auto *tf = instance->addonManager().addon("testfrontend");
@@ -309,15 +561,29 @@ void runSuite(Instance *instance) {
             pinyin->setConfig(cfg);
             instance->setCurrentInputMethod(ic, spec.imName, true);
 
-            std::unique_ptr<libime::ShuangpinProfile> sp;
+            std::shared_ptr<libime::ShuangpinProfile> sp;
             if (spec.isShuangpin) {
                 if (spec.isCustom) {
                     std::istringstream ss(kCustomSpDat);
-                    sp = std::make_unique<libime::ShuangpinProfile>(ss);
+                    sp = std::make_shared<libime::ShuangpinProfile>(ss);
                 } else {
-                    sp = std::make_unique<libime::ShuangpinProfile>(
+                    sp = std::make_shared<libime::ShuangpinProfile>(
                         spec.builtin);
                 }
+            }
+            if (mode == "chinese") {
+                testChinese(pinyin, tf, uuid, ic, spec, cfg, sp.get());
+                continue;
+            }
+            if (mode == "common") {
+                testCommon(pinyin, tf, uuid, ic, spec, cfg, sp);
+                continue;
+            }
+            if (mode == "learning" || mode == "seeded") {
+                cfg.setValueByPath("SymbolsEnabled", "False");
+                pinyin->setConfig(cfg);
+                testLearning(instance, tf, uuid, ic, mode == "seeded");
+                return;
             }
             const int checksBeforeProfile = totalChecks;
             const int failuresBeforeProfile = totalFailures;
@@ -669,10 +935,17 @@ void runSuite(Instance *instance) {
                 const auto lowerCands = getCandidates(ic);
                 const int lowerIdx = indexOf(lowerCands, raw);
                 const int canonIdx = indexOf(lowerCands, upper);
-                check((lowerIdx < 0 || lowerIdx >= kPageSize) &&
-                          (canonIdx < 0 || canonIdx >= kPageSize),
-                      tag + "R8 " + raw +
-                          " (complete reading) has no English candidate on page 1");
+                if (raw == "ai") {
+                    check(canonIdx == 1 && hasHan(lowerCands[0]) &&
+                              (lowerIdx < 0 || lowerIdx >= kPageSize),
+                          tag + "whole-input ai phrase follows Chinese");
+                } else {
+                    check((lowerIdx < 0 || lowerIdx >= kPageSize) &&
+                              (canonIdx < 0 || canonIdx >= kPageSize),
+                          tag + "R8 " + raw +
+                              " (complete reading) has no English candidate on "
+                              "page 1");
+                }
                 typeRaw(tf, uuid, ic, upper);
                 const int upperIdx = indexOf(getCandidates(ic), upper);
                 check(upperIdx >= 0 && upperIdx < kPageSize,
@@ -721,8 +994,14 @@ void runSuite(Instance *instance) {
                 typeRaw(tf, uuid, ic, raw);
                 const auto cands = getCandidates(ic);
                 const int idx = indexOf(cands, "ChatGPT");
-                check(idx >= 0 && idx <= 1,
-                      tag + raw + " ChatGPT at index <= 1 (idx=" +
+                // The exact word chat can also lead with a Han suffix.
+                const bool afterChat =
+                    idx == 2 && hasHan(cands[0]) &&
+                    (std::string_view(raw) == "chat"
+                         ? cands[1] == "chat"
+                         : cands[1].starts_with("chat") && hasHan(cands[1]));
+                check((idx >= 0 && idx <= 1) || afterChat,
+                      tag + raw + " ChatGPT leads or follows chat (idx=" +
                           std::to_string(idx) + ")");
                 const int literal = indexOf(cands, "chatgpt");
                 check(literal < 0 || literal >= kPageSize,
@@ -844,6 +1123,10 @@ void runSuite(Instance *instance) {
                          totalFailures - failuresBeforeProfile);
         }
 
+        if (mode == "common" || mode == "chinese") {
+            instance->exit();
+            return;
+        }
         // 7. System phrase lookup does not misfire across profiles:
         //    到岸价 under Ziranma vs Xiaohe (keys differ; each profile offers
         //    到岸价 for its own key and NOT for the other profile's key).
@@ -894,13 +1177,34 @@ void runSuite(Instance *instance) {
 
 } // namespace
 
-int main() {
+int main(int argc, char **argvIn) {
+    const std::string mode = argc == 2 ? argvIn[1] : "";
+    if (!mode.empty() && mode != "chinese" && mode != "common" &&
+        mode != "learning" && mode != "seeded")
+        return 2;
     // Stage the custom sp.dat in a test-local config home and configure
     // Fcitx5's standard environment variables BEFORE StandardPaths::global()
     // is constructed, so StandardPaths PkgConfig resolves "pinyin/sp.dat"
     // without touching user or system directories.
     const std::filesystem::path cfgRoot =
-        std::filesystem::path(TESTING_BINARY_DIR) / "test" / "r59-custom-cfg";
+        std::filesystem::path(TESTING_BINARY_DIR) / "test" /
+        ("r59-custom-cfg" + mode);
+    const auto dataRoot = cfgRoot / "data";
+    if (!mode.empty()) {
+        const auto dir = dataRoot / "pinyin";
+        std::filesystem::create_directories(dir);
+        std::filesystem::copy_file(
+            TESTING_SOURCE_DIR "/im/pinyin/symbols", dir / "symbols",
+            std::filesystem::copy_options::overwrite_existing);
+        if (mode == "learning" || mode == "seeded") {
+            std::ofstream(dir / "customphrase") << "aimoxing,1=我的模型\n";
+            const auto path = dir / "mixed_english_user.tsv";
+            if (mode == "seeded")
+                std::ofstream(path) << seed;
+            else
+                std::filesystem::remove(path);
+        }
+    }
     std::filesystem::create_directories(cfgRoot / "pinyin");
     {
         std::ofstream out(cfgRoot / "pinyin" / "sp.dat", std::ios::binary);
@@ -919,7 +1223,8 @@ int main() {
     setenv("SKIP_FCITX_PATH", "1", 1);
     setenv("FCITX_ADDON_DIRS", addonDirs.c_str(), 1);
     setenv("FCITX_DATA_DIRS", dataDirs.c_str(), 1);
-    setenv("FCITX_DATA_HOME", "/Invalid/Path", 1);
+    setenv("FCITX_DATA_HOME",
+           mode.empty() ? "/Invalid/Path" : dataRoot.string().c_str(), 1);
     setenv("FCITX_CONFIG_HOME", cfgRoot.c_str(), 1);
 
     char arg0[] = "testr59profiles";
@@ -930,7 +1235,10 @@ int main() {
     fcitx::Log::setLogRule("default=3,pinyin=3");
     Instance instance(FCITX_ARRAY_SIZE(argv), argv);
     instance.addonManager().registerDefaultLoader(nullptr);
-    runSuite(&instance);
+    runSuite(&instance, mode);
     instance.exec();
+    if (!mode.empty())
+        std::fprintf(stderr, "R59 %s checks=%d failures=%d\n", mode.c_str(),
+                     totalChecks, totalFailures);
     return totalFailures == 0 ? 0 : 1;
 }

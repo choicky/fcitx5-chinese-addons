@@ -1,11 +1,11 @@
 # Kept Chinese-English System Phrases (R59)
 
-Total kept entries: **338**
+Total kept entries: **346**
 
 | Category | Count |
 |---|---:|
 | Daily objects and services (`daily-objects-services`) | 222 |
-| Office and IT (`office-it`) | 95 |
+| Office and IT (`office-it`) | 103 |
 | Finance and trade (`finance-trade`) | 21 |
 
 ## Daily objects and services (222)
@@ -235,12 +235,20 @@ Total kept entries: **338**
 | 异维A酸 | `p:yi p:wei l:a p:suan` | rime-ice |
 | 做B超 | `p:zuo l:b p:chao` | rime-ice |
 
-## Office and IT (95)
+## Office and IT (103)
 
 | Term | Tokens | Source |
 |---|---|---|
 | A卡 | `l:a p:ka` | rime-ice |
 | A盘 | `l:a p:pan` | rime-ice |
+| AI | `l:ai` | curated |
+| AI编程 | `l:ai p:bian p:cheng` | curated |
+| AI工具 | `l:ai p:gong p:ju` | curated |
+| AI技术 | `l:ai p:ji p:shu` | curated |
+| AI模型 | `l:ai p:mo p:xing` | curated |
+| AI生成 | `l:ai p:sheng p:cheng` | curated |
+| AI应用 | `l:ai p:ying p:yong` | curated |
+| AI助手 | `l:ai p:zhu p:shou` | curated |
 | Android版 | `l:android p:ban` | rime-ice |
 | Android版本 | `l:android p:ban p:ben` | rime-ice |
 | Android端 | `l:android p:duan` | rime-ice |

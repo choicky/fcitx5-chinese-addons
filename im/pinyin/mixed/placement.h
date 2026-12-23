@@ -33,7 +33,8 @@ enum class MixedPlacement { Drop, Behind, Lead };
 //   * a whole-raw single English word:
 //       - Exact/Canonical Leads, except a lowercase-typed 2–3 letter raw that
 //         is exactly one complete pinyin syllable under the active profile
-//         goes Behind (R8 — `ip`, `ai`; typed uppercase `IP` still Leads);
+//         goes Behind (R8 — `ip`; typed uppercase `IP` still Leads).
+//         Whole-input `ai` leads via the `l:ai` → AI system phrase;
 //       - Completion is the empty-Chinese-head case of R3 below: it Leads when
 //         the raw is at least 4 typed letters and is not itself one complete
 //         pinyin syllable (R5 — `ipho`, `chatgpt`), otherwise Behind;

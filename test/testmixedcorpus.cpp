@@ -64,6 +64,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -78,6 +79,54 @@ void check(bool cond, const char *what) {
         std::fprintf(stderr, "FAIL: %s\n", what);
         ++failures;
     }
+}
+
+// Reconstruct the pre-expansion inventory in memory. A shared prefix can
+// cross the oracle's four-completion limit even when no spelling collides.
+void checkCommonFanout(const EnglishLexicon &current) {
+    std::ifstream in(FUSION_ENGLISH_LEXICON_PATH);
+    std::vector<EnglishLexiconEntry> previous;
+    std::set<std::string> prefixes;
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line.front() == '#')
+            continue;
+        const auto key = line.substr(0, line.find('\t'));
+        const auto *entry = current.lookup(key);
+        if (!entry || entry->tier == 6)
+            continue;
+        previous.push_back(*entry);
+        for (size_t n = 4; n < key.size(); ++n)
+            prefixes.insert(key.substr(0, n));
+    }
+    check(previous.size() == 1850 && current.size() == 2019,
+          "R59 inventory counts");
+    EnglishLexicon base;
+    base.loadFromEntries(std::move(previous));
+    EnglishArcOracle before(&base), after(&current);
+    auto completions = [](const EnglishArcOracle &oracle,
+                          const std::string &prefix) {
+        std::set<std::string> displays;
+        for (const auto &arc : oracle.arcsAt(prefix, 0, prefix.size())) {
+            if (arc.rawEnd == prefix.size() &&
+                arc.provenance == CandidateProvenance::Completion)
+                displays.insert(arc.resolvedOutput);
+        }
+        return displays;
+    };
+    size_t hits = 0;
+    for (const auto &prefix : prefixes) {
+        const auto oldList = completions(before, prefix);
+        const auto newList = completions(after, prefix);
+        hits += oldList.size();
+        if (!std::includes(newList.begin(), newList.end(), oldList.begin(),
+                           oldList.end())) {
+            std::fprintf(stderr, "Completion lost for %s\n", prefix.c_str());
+            check(false, "old completions survive common words");
+        }
+    }
+    std::fprintf(stderr, "R59 fanout prefixes=%zu old completions=%zu\n",
+                 prefixes.size(), hits);
 }
 
 // Hand-authored Han spans for each corpus case. Kept identical in shape to
@@ -560,7 +609,7 @@ int main() {
     // ---- Production-lexicon section (fusion closure §6) ----------------
     //
     // This section validates the SHIPPED resource itself: the production
-    // `english_lexicon.tsv` (22k+ entries, Rime Ice primary + Rime Frost
+    // `english_lexicon.tsv` (Rime Ice primary + Rime Frost
     // supplement + curated allow-lists, fusion D079) loaded through the
     // exact same English Core oracles the addon runs. It is deliberately
     // arc-level, not pool-level: at production scale the hand-authored
@@ -596,10 +645,11 @@ int main() {
                   "production lexicon: shipped english_lexicon.tsv readable");
             realLex.load(in);
         }
-        // R59 narrowed the shipped lexicon to en_ext + curated (~1.8k entries).
+        // R59 uses en_ext plus curated entries, including common.allow.
         check(realLex.size() >= 1500,
               "production lexicon: shipped resource has >= 1500 entries");
 
+        checkCommonFanout(realLex);
         EnglishArcOracle sysEn(&realLex);
         EnglishCorrectionOracle corrEn(&realLex);
 
@@ -788,7 +838,7 @@ int main() {
         // carrying the pinyin spans of the long raw (the real LibIME
         // decode is exercised at the product surface by testpinyin); the
         // English oracles, segmentation search, composer, pool, ranker and
-        // rewriter are production code over the 94k-entry lexicon.
+        // rewriter are production code over the shipped lexicon.
         // Reported, not asserted: a ceiling here would be a fabricated
         // threshold (closure item 7); the coarse regression guard remains
         // the seed corpus's p95 < 5 ms check.

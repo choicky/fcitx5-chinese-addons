@@ -1,6 +1,6 @@
 # cn_en_phrases.tsv - profile-independent system Chinese-English phrases (R59)
 # source: Rime Ice en_dicts/cn_en.txt (full-pinyin source of truth, GPL-3.0-only)
-#         + curated finance/trade phrases in data-licenses/english/cn_en.allow
+#         + curated finance/trade and AI phrases in data-licenses/english/cn_en.allow
 #         filtered by data-licenses/english/cn_en.deny; pins and SHA: cn_en.json
 # format: tokens<TAB>text  (tokens: space-separated l:<latin> and p:<pinyin>)
 l:a p:ban	A班
@@ -33,6 +33,14 @@ l:ab p:xing p:xue	AB型血
 l:ab p:xue p:xing	AB血型
 l:abo p:xue p:xing p:xi p:tong	ABO血型系统
 l:ad p:gai p:nai	AD钙奶
+l:ai	AI
+l:ai p:bian p:cheng	AI编程
+l:ai p:gong p:ju	AI工具
+l:ai p:ji p:shu	AI技术
+l:ai p:mo p:xing	AI模型
+l:ai p:sheng p:cheng	AI生成
+l:ai p:ying p:yong	AI应用
+l:ai p:zhu p:shou	AI助手
 l:android p:ban	Android版
 l:android p:ban p:ben	Android版本
 l:android p:duan	Android端
