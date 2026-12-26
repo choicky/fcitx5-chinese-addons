@@ -74,6 +74,15 @@ add_executable(testsymboldictionary testsymboldictionary.cpp ../im/pinyin/symbol
 target_link_libraries(testsymboldictionary Fcitx5::Utils LibIME::Core)
 add_test(NAME testsymboldictionary COMMAND testsymboldictionary)
 
+add_executable(testsymbolplacement testsymbolplacement.cpp ../im/pinyin/symbolplacement.cpp)
+target_link_libraries(testsymbolplacement Fcitx5::Utils)
+add_test(NAME testsymbolplacement COMMAND testsymbolplacement)
+
+add_executable(testsymbolengine testsymbolengine.cpp)
+target_link_libraries(testsymbolengine Fcitx5::Core Fcitx5::Module::TestFrontend)
+add_dependencies(testsymbolengine pinyin pinyinhelper copy-addon copy-im copy-english-lexicon)
+add_test(NAME testsymbolengine COMMAND testsymbolengine)
+
 add_executable(testmixedcompositionstate testmixedcompositionstate.cpp
     ../im/pinyin/mixed/mixedcompositionstate.cpp)
 target_include_directories(testmixedcompositionstate PRIVATE
