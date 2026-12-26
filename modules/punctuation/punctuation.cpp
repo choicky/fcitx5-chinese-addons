@@ -52,7 +52,9 @@ namespace {
 const std::string emptyString;
 const std::pair<std::string, std::string> emptyStringPair;
 
-bool dontConvertWhenEn(uint32_t c) { return c == '.' || c == ','; }
+bool dontConvertWhenEn(uint32_t c, char previous) {
+    return c == '.' || c == ',' || (c == ':' && charutils::isdigit(previous));
+}
 
 std::string langByPath(const std::string &path) {
     constexpr std::string_view prefix = "punctuationmap/";
@@ -305,7 +307,7 @@ Punctuation::Punctuation(Instance *instance)
         });
     auto processKeyEvent = [this](const KeyEventBase &keyEvent) {
         auto *state = keyEvent.inputContext()->propertyFor(&factory_);
-        if (keyEvent.isRelease()) {
+        if (keyEvent.isRelease() || keyEvent.key().isModifier()) {
             return;
         }
         if (!keyEvent.accepted()) {
@@ -520,7 +522,7 @@ const std::string &Punctuation::pushPunctuation(const std::string &language,
     }
     auto *state = ic->propertyFor(&factory_);
     if (state->lastIsEngOrDigit_ && *config_.halfWidthPuncAfterLatinOrNumber &&
-        dontConvertWhenEn(unicode)) {
+        dontConvertWhenEn(unicode, state->lastIsEngOrDigit_)) {
         state->notConverted_ = unicode;
         return emptyString;
     }
@@ -551,7 +553,7 @@ Punctuation::pushPunctuationV2(const std::string &language, InputContext *ic,
     }
     auto *state = ic->propertyFor(&factory_);
     if (state->lastIsEngOrDigit_ && *config_.halfWidthPuncAfterLatinOrNumber &&
-        dontConvertWhenEn(unicode)) {
+        dontConvertWhenEn(unicode, state->lastIsEngOrDigit_)) {
         state->notConverted_ = unicode;
         return {emptyString, emptyString};
     }
@@ -584,7 +586,8 @@ const std::string &Punctuation::cancelLast(const std::string &language,
         return emptyString;
     }
     auto *state = ic->propertyFor(&factory_);
-    if (dontConvertWhenEn(state->notConverted_)) {
+    // The push already checked the preceding character, which may now be gone.
+    if (state->notConverted_) {
         const auto &result = getPunctuation(language, state->notConverted_);
         state->notConverted_ = 0;
         return result.first;
