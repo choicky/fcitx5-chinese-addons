@@ -14,6 +14,7 @@
 // rather than hand-written tables.
 #include "../im/pinyin/mixed/placement.h"
 #include "../im/pinyin/symboldictionary.h"
+#include "referencesymbols.h"
 #include "testdir.h"
 #include "testfrontend_public.h"
 
@@ -252,6 +253,7 @@ struct ProfileSpec {
 // the non-symbol list expanded with the actual dictionary, including emoji.
 void testCommon(AddonInstance *pinyin, AddonInstance *tf, const ICUUID &uuid,
                 InputContext *ic, const ProfileSpec &spec, RawConfig cfg,
+                size_t pageSize,
                 const std::shared_ptr<libime::ShuangpinProfile> &sp) {
     const std::string tag = std::string(spec.label) + " ";
     std::ifstream file(TESTING_SOURCE_DIR "/im/pinyin/symbols");
@@ -259,11 +261,13 @@ void testCommon(AddonInstance *pinyin, AddonInstance *tf, const ICUUID &uuid,
     symbols.load(file);
     check(symbols.lookup("爱") != nullptr, tag + "shipped symbols");
     std::map<std::string, std::vector<std::string>> expected;
+    std::map<std::string, size_t> ordinaryCounts;
     std::map<std::string, std::string> chineseHeads;
     auto expect = [&](const std::string &raw, const std::string &text,
                       int limit, const std::string &also = "") {
         typeRaw(tf, uuid, ic, raw);
         auto list = getCandidates(ic);
+        ordinaryCounts[raw] = list.size();
         int i = indexOf(list, text);
         check(i >= 0 && i < limit,
               tag + raw + " offers " + text + " index=" + std::to_string(i));
@@ -346,16 +350,39 @@ void testCommon(AddonInstance *pinyin, AddonInstance *tf, const ICUUID &uuid,
     for (const auto &[raw, list] : expected) {
         typeRaw(tf, uuid, ic, raw);
         auto visible = getCandidates(ic);
-        std::vector<std::string> expanded;
+        // Only the tested ordinary prefix is stable across decodes. Check
+        // its symbols separately even when they land beyond that prefix.
+        auto expanded = list;
+        std::vector<std::string> deferred;
+        size_t index = 0;
+        bool first = true;
         for (const auto &item : list) {
-            expanded.push_back(item);
+            ++index;
             if (const auto *extra = symbols.lookup(item)) {
-                expanded.insert(expanded.end(), extra->begin(), extra->end());
+                for (const auto &symbol : referenceSymbols(*extra)) {
+                    if (first || index >= pageSize) {
+                        expanded.insert(expanded.begin() + index++, symbol);
+                        first = false;
+                    } else {
+                        deferred.push_back(symbol);
+                    }
+                }
             }
         }
-        check(!expanded.empty() && visible.size() >= expanded.size() &&
-                  std::equal(expanded.begin(), expanded.end(), visible.begin()),
-              tag + raw + " visible order with symbols");
+        const auto boundary = std::min(pageSize, ordinaryCounts.at(raw) + 1);
+        if (expanded.size() >= boundary) {
+            expanded.insert(expanded.begin() + boundary, deferred.begin(),
+                            deferred.end());
+            deferred.clear();
+        }
+        check(
+            !expanded.empty() && visible.size() >= expanded.size() &&
+                std::equal(expanded.begin(), expanded.end(), visible.begin()) &&
+                (deferred.empty() ||
+                 (visible.size() >= boundary + deferred.size() &&
+                  std::equal(deferred.begin(), deferred.end(),
+                             visible.begin() + boundary))),
+            tag + raw + " visible order with symbols");
     }
     cfg.setValueByPath("SpellEnabled", "False");
     pinyin->setConfig(cfg);
@@ -576,7 +603,7 @@ void runSuite(Instance *instance, std::string mode) {
                 continue;
             }
             if (mode == "common") {
-                testCommon(pinyin, tf, uuid, ic, spec, cfg, sp);
+                testCommon(pinyin, tf, uuid, ic, spec, cfg, kPageSize, sp);
                 continue;
             }
             if (mode == "learning" || mode == "seeded") {

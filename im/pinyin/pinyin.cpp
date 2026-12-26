@@ -28,6 +28,7 @@
 #include "pinyinhelper_public.h"
 #include "punctuation_public.h"
 #include "spell_public.h"
+#include "symbolplacement.h"
 #include "workerthread.h"
 #include <algorithm>
 #include <cassert>
@@ -871,6 +872,8 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
             candidates, std::ranges::next(candidates.begin(), middle),
             candidateCompare);
 
+        bool seenSymbol = false;
+        std::vector<std::unique_ptr<SymbolCandidateWord>> waiting;
         // Apply the candidate to candidate generation.
         for (auto &candidatePtr : candidates) {
             // Candidate pointer shall still valid here.
@@ -910,13 +913,43 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
                     encodedPinyin = getEncodedPinyin(
                         pinyinCandidates[pinyinCandidateIndex]);
                 }
-                for (const auto &symbol : *symbols) {
+                for (auto &symbol : pinyin::displaySymbols(*symbols)) {
                     const bool isFull =
                         candidate->selectLength() == pyBeforeCursor.size();
-                    candidateList->append<SymbolCandidateWord>(
-                        this, symbol, encodedPinyin, candidate->selectLength(),
-                        isFull, pinyinCandidateIndex);
+                    auto word = std::make_unique<SymbolCandidateWord>(
+                        this, std::move(symbol), encodedPinyin,
+                        candidate->selectLength(), isFull,
+                        pinyinCandidateIndex);
+                    if (pinyin::deferSymbol(candidateList->totalSize(),
+                                            candidateList->pageSize(),
+                                            seenSymbol)) {
+                        waiting.push_back(std::move(word));
+                    } else {
+                        candidateList->append(std::move(word));
+                    }
+                    seenSymbol = true;
                 }
+            }
+        }
+
+        if (!waiting.empty()) {
+            // Inspect the completed first page, including cloud entries
+            // appended after the last symbol lookup.
+            bool pendingCloud = false;
+            for (int i = 0; i < candidateList->size(); ++i) {
+                auto *cloud =
+                    dynamic_cast<const CustomCloudPinyinCandidateWord *>(
+                        &candidateList->candidate(i));
+                if (cloud && !cloud->filled()) {
+                    pendingCloud = true;
+                    break;
+                }
+            }
+            int pos = pinyin::waitingPosition(candidateList->totalSize(),
+                                              candidateList->pageSize(),
+                                              pendingCloud);
+            for (auto &word : waiting) {
+                candidateList->insert(pos++, std::move(word));
             }
         }
 
