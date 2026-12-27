@@ -51,6 +51,18 @@ FCITX_ADDON_DECLARE_FUNCTION(
     Punctuation, getPunctuationCandidates,
     std::vector<std::string>(const std::string &language, uint32_t unicode));
 
+/// For one UTF-8 opening mark, return its closing mark. Return empty for
+/// other text or when punctuation or TypePairedPunctuationsTogether is off.
+FCITX_ADDON_DECLARE_FUNCTION(Punctuation, closingMark,
+                             std::string(const std::string &opening));
+
+/// For UTF-8 commit text, return the closing mark a frontend may step over
+/// if it follows the caret. Accept a closer or a complete same-key quote
+/// pair. Return empty otherwise, including when punctuation or
+/// TypePairedPunctuationsTogether is off.
+FCITX_ADDON_DECLARE_FUNCTION(Punctuation, passOverMark,
+                             std::string(const std::string &text));
+
 /**
  * Checked counterpart of AddonInstance::setSubConfig for a punctuation map.
  *

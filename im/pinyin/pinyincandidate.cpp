@@ -9,6 +9,7 @@
 #include "../../modules/cloudpinyin/cloudpinyin_public.h"
 #include "mixed/mixedengine.h"
 #include "mixed/segmentcomposer.h"
+#include "pairedcandidate.h"
 #include "pinyin.h"
 #include "pinyinhelper_public.h"
 #include <algorithm>
@@ -230,7 +231,7 @@ PinyinPunctuationCandidateWord::PinyinPunctuationCandidateWord(
 }
 
 void PinyinPunctuationCandidateWord::select(InputContext *inputContext) const {
-    inputContext->commitString(word_);
+    commitPunctuationCandidate(engine_->instance(), inputContext, word_);
     engine_->doReset(inputContext);
 }
 

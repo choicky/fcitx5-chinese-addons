@@ -452,7 +452,7 @@ class PinyinEngine final : public InputMethodEngineV3,
 public:
     PinyinEngine(Instance *instance);
     ~PinyinEngine() override;
-    Instance *instance() { return instance_; }
+    Instance *instance() const { return instance_; }
     void activate(const InputMethodEntry &entry,
                   InputContextEvent &event) override;
     void deactivate(const InputMethodEntry &entry,

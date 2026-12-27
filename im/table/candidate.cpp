@@ -7,6 +7,7 @@
 
 #include "candidate.h"
 #include "engine.h"
+#include "pairedcandidate.h"
 #include "state.h"
 #include <cstddef>
 #include <fcitx-utils/i18n.h>
@@ -86,7 +87,8 @@ TablePunctuationCandidateWord::TablePunctuationCandidateWord(TableState *state,
 }
 void TablePunctuationCandidateWord::select(InputContext *inputContext) const {
     state_->commitBuffer(true);
-    inputContext->commitString(word_);
+    commitPunctuationCandidate(state_->engine_->instance(), inputContext,
+                               word_);
     state_->reset();
 }
 

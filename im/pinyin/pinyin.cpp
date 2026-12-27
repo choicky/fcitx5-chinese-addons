@@ -24,6 +24,7 @@
 #include "mixed/placement.h"
 #include "mixed/unifiedranker.h"
 #include "notifications_public.h"
+#include "pairedcandidate.h"
 #include "pinyincandidate.h"
 #include "pinyinhelper_public.h"
 #include "punctuation_public.h"
@@ -1568,7 +1569,15 @@ bool PinyinEngine::handlePuncCandidate(KeyEvent &event) {
 
     auto index = candidateList->cursorIndex();
     if (index >= 0) {
-        candidateList->candidate(index).select(inputContext);
+        const auto &candidate = candidateList->candidate(index);
+        const bool consume =
+            selectsPairWithSpace<PinyinPunctuationCandidateWord>(
+                instance_, candidate, event.key());
+        candidate.select(inputContext);
+        if (consume) {
+            event.filterAndAccept();
+            return true;
+        }
     }
 
     doReset(inputContext);
