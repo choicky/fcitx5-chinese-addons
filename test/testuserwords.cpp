@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <fcitx-config/rawconfig.h>
 #include <fcitx-utils/environ.h>
 #include <fcitx-utils/eventdispatcher.h>
 #include <fcitx-utils/log.h>
@@ -41,10 +42,18 @@ std::string code(const std::string &input) {
     return {v.begin(), v.end()};
 }
 
-void seed(const fsys::path &dir, bool large) {
+void seed(const fsys::path &dir, bool large, bool predictions) {
     Dict dict;
     libime::HistoryBigram history;
-    if (large) {
+    if (predictions) {
+        dict.addWord(user, reading, term);
+        // One history prediction and enough dictionary suffixes for paging.
+        history.addWithCode(
+            {{term, code(reading)}, {"电瓮", code("dian'weng")}});
+        for (const auto &suffix : {"甲", "乙", "丙", "丁", "戊"}) {
+            dict.addWord(user, reading + "'jia", term + suffix);
+        }
+    } else if (large) {
         const std::string digits[] = {"一", "二", "三", "四", "五",
                                       "六", "七", "八", "九", "十"};
         const std::string py[] = {"yi",  "er", "san", "si",  "wu",
@@ -177,6 +186,105 @@ void exercise(Instance &instance, AddonInstance &addon, const fsys::path &dir,
         saved.load(user, dict.string().c_str(), binary);
         return saved.lookupWord(user, y, s).has_value();
     };
+    if (stage == "predict") {
+        RawConfig config;
+        config.setValueByPath("Prediction", "True");
+        config.setValueByPath("PageSize", "3");
+        addon.setConfig(config);
+        for (bool second : {false, true}) {
+            // Pick a model prediction locally and a dictionary suffix while
+            // another context is active. Both equal the word being edited.
+            const std::string target = second ? "甲" : "电瓮";
+            const std::string oldCode = second ? "jia" : "dian'wen";
+            const std::string newCode = second ? "ga" : "dian'weng";
+            for (const std::string op : {"add", "change", "remove"}) {
+                type(sp ? "ziljke" : "zilanke");
+                const int prefix = find(term);
+                FCITX_ASSERT(prefix >= 0);
+                tf->call<ITestFrontend::pushCommitExpectation>(term);
+                ic->inputPanel()
+                    .candidateList()
+                    ->toBulk()
+                    ->candidateFromAll(prefix)
+                    .select(ic);
+                auto &panel = ic->inputPanel();
+                const auto predictions = panel.candidateList();
+                const int index = find(target);
+                FCITX_ASSERT(index >= 0 && panel.preedit().empty() &&
+                             panel.clientPreedit().empty());
+                auto *pages = predictions->toPageable();
+                FCITX_ASSERT(pages && pages->hasNext());
+                pages->next();
+                auto *bulk = predictions->toModifiable();
+                FCITX_ASSERT(bulk);
+                std::vector<std::string> before;
+                for (int i = 0; i < bulk->totalSize(); ++i) {
+                    before.push_back(
+                        bulk->candidateFromAll(i).text().toString());
+                }
+                auto busy = [&] {
+                    FCITX_ASSERT(addon.call<api::addUserWord>(reading, "A8") ==
+                                 Result::Busy);
+                };
+                panel.setPreedit(Text("x"));
+                busy();
+                panel.setPreedit(Text());
+                panel.setClientPreedit(Text("x"));
+                busy();
+                panel.setClientPreedit(Text());
+                bulk->append<DisplayOnlyCandidateWord>(Text("1"));
+                busy();
+                bulk->remove(bulk->totalSize() - 1);
+                if (second) {
+                    // Like a Host switching documents, leave the first binding
+                    // intact while a second client types and then resets.
+                    auto other =
+                        tf->call<ITestFrontend::createInputContext>("active");
+                    auto *client =
+                        instance.inputContextManager().findByUUID(other);
+                    FCITX_ASSERT(client);
+                    instance.setCurrentInputMethod(client, mode, true);
+                    tf->call<ITestFrontend::keyEvent>(other, Key("z"), false);
+                    busy();
+                    client->reset();
+                }
+                const int page = pages->currentPage();
+                FCITX_ASSERT(page == 1);
+                auto result =
+                    op == "add" ? addon.call<api::addUserWord>(oldCode, target)
+                    : op == "change"
+                        ? addon.call<api::changeUserWordReading>(
+                              oldCode, target, newCode)
+                        : addon.call<api::removeUserWord>(newCode, target);
+                FCITX_ASSERT(result == Result::Ok);
+                FCITX_ASSERT(predictions == panel.candidateList() &&
+                             pages->currentPage() == page);
+                FCITX_ASSERT(bulk->totalSize() ==
+                             static_cast<int>(before.size()));
+                for (int i = 0; i < bulk->totalSize(); ++i) {
+                    FCITX_ASSERT(bulk->candidateFromAll(i).text().toString() ==
+                                 before[i]);
+                }
+                pages->prev();
+                pages->setPage(index / 3);
+                tf->call<ITestFrontend::pushCommitExpectation>(target);
+                predictions->candidate(index % 3).select(ic);
+                const auto after = list();
+                FCITX_ASSERT(contains(after, oldCode, target, 0) ==
+                             (op == "add"));
+                FCITX_ASSERT(contains(after, newCode, target, 0) ==
+                             (op == "change"));
+                if (op == "remove") {
+                    FCITX_ASSERT(std::none_of(
+                        after.begin(), after.end(),
+                        [&](const auto &item) { return item.word == target; }));
+                    FCITX_ASSERT(!onDisk(newCode, target));
+                }
+                ic->reset();
+            }
+        }
+        return;
+    }
     const auto initial = list();
     if (stage == "add") {
         FCITX_ASSERT(initial.size() == 2 &&
@@ -373,10 +481,10 @@ int main(int argc, char **argv) {
     auto root = fsys::path(TESTING_BINARY_DIR) / "test" /
                 ("words-" + mode + (large ? "-large" : ""));
     auto dir = root / "data" / "pinyin";
-    if (stage == "add" || large) {
+    if (stage == "add" || stage == "predict" || large) {
         fsys::remove_all(root);
         fsys::create_directories(dir);
-        seed(dir, large);
+        seed(dir, large, stage == "predict");
     }
     std::string addonDirs = std::string(TESTING_BINARY_DIR) + "/bin:" +
                             StandardPaths::fcitxPath("addondir").string();

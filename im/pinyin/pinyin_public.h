@@ -38,7 +38,9 @@ struct PinyinUserWordList {
 FCITX_ADDON_DECLARE_FUNCTION(PinyinEngine, listUserWords,
                              fcitx::PinyinUserWordList())
 
-/// All edits run on the engine thread. Busy leaves every composition intact.
+/// All edits run on the engine thread.
+/// A composition, preedit or non-prediction candidate returns Busy, while
+/// predictions alone remain selectable and do not block edits.
 /// Supply 1..35 full lowercase LibIME syllables separated by apostrophes
 /// (also for Shuangpin), and 1..128 UTF-8 characters without ASCII controls.
 /// Use v or ü for the umlaut. LibIME's equivalent spellings (such as lue
