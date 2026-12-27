@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <fcitx-utils/fdstreambuf.h>
 #include <fcitx-utils/standardpaths.h>
+#include <fcitx-utils/stringutils.h>
 #include <fcitx-utils/utf8.h>
 #include <fcitx/inputcontextmanager.h>
 #include <fcitx/inputpanel.h>
@@ -41,7 +42,12 @@ bool idle(PinyinEngine &engine) {
         });
 }
 
-std::string encode(const std::string &reading) {
+struct Reading {
+    std::string spelling;
+    std::string code;
+};
+
+Reading encode(const std::string &reading) {
     if (reading.empty() || reading.size() > maxSyllables * 7 ||
         reading.front() == '\'' || reading.back() == '\'' ||
         reading.find("''") != std::string::npos ||
@@ -50,8 +56,11 @@ std::string encode(const std::string &reading) {
     }
     try {
         auto bytes = Encoder::encodeFullPinyinWithFlags(
-            reading, libime::PinyinFuzzyFlag::VE_UE);
-        return {bytes.begin(), bytes.end()};
+            stringutils::replaceAll(reading, "ü", "v"),
+            libime::PinyinFuzzyFlag::VE_UE);
+        // Use the spelling that listUserWords returns for all dictionary calls.
+        return {Encoder::decodeFullPinyin(bytes.data(), bytes.size()),
+                std::string(bytes.begin(), bytes.end())};
     } catch (const std::invalid_argument &) {
         return {};
     }
@@ -101,8 +110,14 @@ Result persist(Dictionary &dict, libime::HistoryBigram &history) {
     std::error_code ec;
     auto status = fsys::symlink_status(file, ec);
     const bool hadFile = fsys::is_regular_file(status);
-    if ((!hadFile && status.type() != fsys::file_type::not_found) ||
-        fsys::symlink_status(backup, ec).type() != fsys::file_type::not_found) {
+    if (!hadFile && status.type() != fsys::file_type::not_found) {
+        return Result::DictionarySaveFailed;
+    }
+    // A rollback file belongs to one attempt. After restart we loaded the
+    // canonical file, and after a failed restore we still have the live trie.
+    const auto prior = fsys::symlink_status(backup, ec);
+    if (prior.type() != fsys::file_type::not_found &&
+        (!fsys::is_regular_file(prior) || !fsys::remove(backup, ec))) {
         return Result::DictionarySaveFailed;
     }
     if (hadFile && !fsys::copy_file(file, backup, ec)) {
@@ -148,19 +163,21 @@ Result edit(PinyinEngine &engine, Edit op, const std::string &reading,
                     [](unsigned char c) { return c < 32 || c == 127; })) {
         return Result::InvalidWord;
     }
-    auto code = encode(reading);
-    if (code.empty() || (op == Edit::Change && encode(replacement).empty())) {
+    const auto source = encode(reading);
+    const auto target = op == Edit::Change ? encode(replacement) : Reading{};
+    if (source.code.empty() || (op == Edit::Change && target.code.empty())) {
         return Result::InvalidReading;
     }
     auto &dict = *engine.ime()->dict();
     auto &history = engine.ime()->model()->history();
     if (op != Edit::Remove &&
-        dict.lookupWord(user, op == Edit::Add ? reading : replacement, word)) {
+        dict.lookupWord(
+            user, op == Edit::Add ? source.spelling : target.spelling, word)) {
         return Result::AlreadyExists;
     }
     Dictionary::TrieType::position_type pos = 0;
     const auto original =
-        dict.trie(user)->traverse(code + separator + word, pos);
+        dict.trie(user)->traverse(source.code + separator + word, pos);
     if (op != Edit::Add && !Dictionary::TrieType::isValid(original)) {
         return Result::NotFound;
     }
@@ -170,12 +187,12 @@ Result edit(PinyinEngine &engine, Edit op, const std::string &reading,
     next.setTrie(user, *dict.trie(user));
     libime::HistoryBigram nextHistory;
     if (op == Edit::Add) {
-        next.addWord(user, reading, word);
+        next.addWord(user, source.spelling, word);
     } else {
         if (op == Edit::Change) {
-            next.addWord(user, replacement, word, original);
+            next.addWord(user, target.spelling, word, original);
         }
-        if (!next.removeWord(user, reading, word)) {
+        if (!next.removeWord(user, source.spelling, word)) {
             return Result::InternalError;
         }
         std::stringstream snapshot;
@@ -183,7 +200,7 @@ Result edit(PinyinEngine &engine, Edit op, const std::string &reading,
         nextHistory.load(snapshot);
         nextHistory.setUnknownPenalty(history.unknownPenalty());
         nextHistory.setUseOnlyUnigram(history.useOnlyUnigram());
-        nextHistory.forget(word, code);
+        nextHistory.forget(word, source.code);
     }
     auto ready = *next.trie(user);
     auto result = persist(next, op == Edit::Add ? history : nextHistory);

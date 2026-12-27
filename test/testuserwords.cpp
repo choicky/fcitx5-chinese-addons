@@ -171,6 +171,7 @@ void exercise(Instance &instance, AddonInstance &addon, const fsys::path &dir,
     };
     const auto dict = dir / "user.dict";
     const auto hist = dir / "user.history";
+    const auto backup = dir / "user.dict.rollback";
     auto onDisk = [&](const std::string &y, const std::string &s) {
         Dict saved;
         saved.load(user, dict.string().c_str(), binary);
@@ -210,6 +211,12 @@ void exercise(Instance &instance, AddonInstance &addon, const fsys::path &dir,
         FCITX_ASSERT(addon.call<api::changeUserWordReading>(
                          reading, term, revised) == Result::NotFound);
         FCITX_ASSERT(before == bytes(dict) && prior == bytes(hist));
+        fsys::create_directory(backup);
+        FCITX_ASSERT(addon.call<api::addUserWord>(reading, term) ==
+                     Result::DictionarySaveFailed);
+        FCITX_ASSERT(fsys::is_directory(backup) && bytes(dict) == before &&
+                     bytes(hist) == prior);
+        fsys::remove(backup);
         // A directory cannot be replaced by a file. Block each destination in
         // turn and verify the other file and both live objects survive.
         for (const auto &file : {dict, hist}) {
@@ -234,8 +241,15 @@ void exercise(Instance &instance, AddonInstance &addon, const fsys::path &dir,
         FCITX_ASSERT(!fsys::exists(dict) && list().size() == 2);
         fsys::remove(hist);
         fsys::rename(dir / "saved", hist);
-        fsys::rename(dir / "old", dict);
+        // Simulate a failed restore: the attempted dictionary reached disk,
+        // the old one remains beside it and the running engine kept its trie.
+        fsys::rename(dir / "old", backup);
+        Dict attempted;
+        attempted.addWord(user, reading, term);
+        attempted.save(user, dict.string().c_str(), binary);
         FCITX_ASSERT(addon.call<api::addUserWord>(reading, "A8") == Result::Ok);
+        FCITX_ASSERT(!fsys::exists(backup) && onDisk("xing", "行") &&
+                     onDisk(reading, "A8") && !onDisk(reading, term));
         checkHistory(dir, true, true, true, true);
         FCITX_ASSERT(addon.call<api::removeUserWord>(reading, "A8") ==
                      Result::Ok);
@@ -243,6 +257,33 @@ void exercise(Instance &instance, AddonInstance &addon, const fsys::path &dir,
                          longReading, std::string(128, 'a')) == Result::Ok);
         FCITX_ASSERT(addon.call<api::removeUserWord>(
                          longReading, std::string(128, 'a')) == Result::Ok);
+        auto listed = [&](const std::string &expected) {
+            const auto rows = list();
+            FCITX_ASSERT(rows.size() == 3 && contains(rows, expected, term, 0));
+            return std::find_if(
+                       rows.begin(), rows.end(),
+                       [](const auto &item) { return item.word == term; })
+                ->reading;
+        };
+        for (const auto &alias : {"lue", "lve", "lüe"}) {
+            FCITX_ASSERT(addon.call<api::addUserWord>(alias, term) ==
+                         Result::Ok);
+            FCITX_ASSERT(addon.call<api::addUserWord>(listed("lve"), term) ==
+                         Result::AlreadyExists);
+            FCITX_ASSERT(addon.call<api::changeUserWordReading>(
+                             "lüe", term, "lue") == Result::AlreadyExists);
+            FCITX_ASSERT(addon.call<api::changeUserWordReading>(
+                             listed("lve"), term, "nv") == Result::Ok);
+            FCITX_ASSERT(addon.call<api::addUserWord>("nü", term) ==
+                         Result::AlreadyExists);
+            FCITX_ASSERT(addon.call<api::changeUserWordReading>(
+                             listed("nv"), term, alias) == Result::Ok);
+            FCITX_ASSERT(addon.call<api::removeUserWord>(alias, term) ==
+                         Result::Ok);
+        }
+        FCITX_ASSERT(addon.call<api::addUserWord>("nv", term) == Result::Ok);
+        FCITX_ASSERT(addon.call<api::removeUserWord>(listed("nv"), term) ==
+                     Result::Ok);
         FCITX_ASSERT(addon.call<api::addUserWord>(reading, term) == Result::Ok);
         FCITX_ASSERT(initial.size() == 2 && list().size() == 3 &&
                      onDisk(reading, term));
@@ -278,12 +319,17 @@ void exercise(Instance &instance, AddonInstance &addon, const fsys::path &dir,
         busy(); // Only a different context has candidates.
         ic2->inputPanel().reset();
         checkHistory(dir, true, true, true);
+        // Leave the previous dictionary beside the current one for restart.
+        std::ofstream(backup, std::ios::binary) << before;
     } else if (stage == "change") {
+        FCITX_ASSERT(fsys::is_regular_file(backup) &&
+                     bytes(backup) != bytes(dict));
         FCITX_ASSERT(initial.size() == 3 &&
                      contains(initial, reading, term, 0));
         FCITX_ASSERT(addon.call<api::changeUserWordReading>(
                          reading, term, revised) == Result::Ok);
-        FCITX_ASSERT(!onDisk(reading, term) && onDisk(revised, term));
+        FCITX_ASSERT(!fsys::exists(backup) && !onDisk(reading, term) &&
+                     onDisk(revised, term));
         FCITX_ASSERT(addon.call<api::changeUserWordReading>(
                          "xing", "行", "heng") == Result::Ok);
         FCITX_ASSERT(contains(list(), "heng", "行", -1.25F) &&

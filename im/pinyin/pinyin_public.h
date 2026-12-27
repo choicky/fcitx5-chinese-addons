@@ -41,6 +41,9 @@ FCITX_ADDON_DECLARE_FUNCTION(PinyinEngine, listUserWords,
 /// All edits run on the engine thread. Busy leaves every composition intact.
 /// Supply 1..35 full lowercase LibIME syllables separated by apostrophes
 /// (also for Shuangpin), and 1..128 UTF-8 characters without ASCII controls.
+/// Use v or ü for the umlaut. LibIME's equivalent spellings (such as lue
+/// and lve) identify one pair. Listed readings use the canonical spelling
+/// and can be submitted unchanged.
 /// Counts need not match. InvalidReading and InvalidWord distinguish bad input.
 /// Ok means both files were saved. A failed save keeps the live state and
 /// restores the previous files. RollbackFailed signals a separate I/O failure
