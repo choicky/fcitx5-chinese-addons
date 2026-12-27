@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Fcitx5 Fusion contributors
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include "pinyin.h"
+#include "pinyincandidate.h"
 #include <algorithm>
 #include <fcitx-utils/fdstreambuf.h>
 #include <fcitx-utils/standardpaths.h>
@@ -31,14 +32,31 @@ constexpr int maxSyllables = 35;
 constexpr size_t maxCharacters = 128;
 namespace fsys = std::filesystem;
 
+// Both prediction classes own their text. Check every page in case another
+// component replaced or extended the list while prediction was active.
+bool predictionsOnly(const CandidateList &list) {
+    const auto *bulk = list.toBulk();
+    const int count = bulk ? bulk->totalSize() : 0;
+    for (int i = 0; i < count; ++i) {
+        const auto &word = bulk->candidateFromAll(i);
+        if (!dynamic_cast<const PinyinPredictCandidateWord *>(&word) &&
+            !dynamic_cast<const PinyinPredictDictCandidateWord *>(&word)) {
+            return false;
+        }
+    }
+    return count > 0;
+}
+
 bool idle(PinyinEngine &engine) {
     return engine.instance()->inputContextManager().foreach(
         [&](InputContext *ic) {
             const auto &panel = ic->inputPanel();
             const auto list = panel.candidateList();
-            return ic->propertyFor(&engine.factory())->context_.empty() &&
-                   panel.preedit().empty() && panel.clientPreedit().empty() &&
-                   (!list || list->empty());
+            const auto *state = ic->propertyFor(&engine.factory());
+            return state->context_.empty() && panel.preedit().empty() &&
+                   panel.clientPreedit().empty() &&
+                   (!list || list->empty() ||
+                    (state->predictWords_ && predictionsOnly(*list)));
         });
 }
 
