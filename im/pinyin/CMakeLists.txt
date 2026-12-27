@@ -1,5 +1,6 @@
 set(PINYIN_SOURCES
     pinyin.cpp
+    userwords.cpp
     customphrase.cpp
     symboldictionary.cpp
     symbolplacement.cpp
@@ -36,6 +37,7 @@ if (TARGET Fcitx5::Module::LuaAddonLoader)
 endif()
 
 install(TARGETS pinyin DESTINATION "${CMAKE_INSTALL_LIBDIR}/fcitx5")
+fcitx5_export_module(PinyinEngine TARGET pinyin BUILD_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}" HEADERS pinyin_public.h INSTALL)
 fcitx5_translate_desktop_file(pinyin.conf.in pinyin.conf)
 fcitx5_translate_desktop_file(shuangpin.conf.in shuangpin.conf)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/pinyin.conf" "${CMAKE_CURRENT_BINARY_DIR}/shuangpin.conf" DESTINATION "${CMAKE_INSTALL_DATADIR}/fcitx5/inputmethod"

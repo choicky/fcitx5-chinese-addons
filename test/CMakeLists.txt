@@ -52,6 +52,15 @@ target_include_directories(testpinyin PRIVATE
 add_dependencies(testpinyin pinyin pinyinhelper copy-addon copy-im copy-english-lexicon)
 add_test(NAME testpinyin COMMAND testpinyin)
 
+add_executable(testuserwords testuserwords.cpp)
+target_link_libraries(testuserwords Fcitx5::Core Fcitx5::Module::TestFrontend Fcitx5::Module::PinyinEngine LibIME::Pinyin)
+add_dependencies(testuserwords pinyin pinyinhelper punctuation copy-addon copy-im copy-english-lexicon)
+foreach(im pinyin shuangpin)
+    add_test(NAME testuserwords-${im} COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:testuserwords> -DIM=${im}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/userwords.cmake)
+endforeach()
+
 add_executable(testr59profiles testr59profiles.cpp
     ../im/pinyin/mixed/placement.cpp ../im/pinyin/symboldictionary.cpp)
 target_link_libraries(testr59profiles Fcitx5::Core Fcitx5::Module::TestFrontend LibIME::Pinyin LibIME::Core)
