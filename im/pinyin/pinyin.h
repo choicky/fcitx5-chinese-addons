@@ -8,6 +8,7 @@
 #define _PINYIN_PINYIN_H_
 
 #include "customphrase.h"
+#include "pinyin_public.h"
 #include "symboldictionary.h"
 #include "workerthread.h"
 #include <cstddef>
@@ -513,6 +514,19 @@ public:
     const auto &selectionKeys() const { return selectionKeys_; }
 
 private:
+    PinyinUserWordList listUserWords();
+    PinyinUserWordResult addUserWord(const std::string &reading,
+                                     const std::string &word);
+    PinyinUserWordResult removeUserWord(const std::string &reading,
+                                        const std::string &word);
+    PinyinUserWordResult changeUserWordReading(const std::string &reading,
+                                               const std::string &word,
+                                               const std::string &newReading);
+    FCITX_ADDON_EXPORT_FUNCTION(PinyinEngine, listUserWords);
+    FCITX_ADDON_EXPORT_FUNCTION(PinyinEngine, addUserWord);
+    FCITX_ADDON_EXPORT_FUNCTION(PinyinEngine, removeUserWord);
+    FCITX_ADDON_EXPORT_FUNCTION(PinyinEngine, changeUserWordReading);
+
     bool shouldLearn(const InputContext *inputContext) const;
 
     void cloudPinyinSelected(InputContext *inputContext,
