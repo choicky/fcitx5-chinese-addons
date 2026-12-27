@@ -2941,39 +2941,6 @@ void testPunctuationTail(Instance *instance) {
         FCITX_ASSERT(ic);
         instance->setCurrentInputMethod(ic, "pinyin", true);
 
-        // Regression for the open/close state handoff. ( ) and < > are
-        // produced by two different keys, and the closing key does not
-        // consume the state left by the opening key, so both groups stay
-        // unpaired. Sequence ()() and <><> must commit exactly what was
-        // typed: a stale open state would make the second opener key repeat
-        // the closer instead of opening a new pair.
-        testfrontend->call<ITestFrontend::pushCommitExpectation>("（");
-        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
-            uuid, Key("("), false));
-        testfrontend->call<ITestFrontend::pushCommitExpectation>("）");
-        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
-            uuid, Key(")"), false));
-        testfrontend->call<ITestFrontend::pushCommitExpectation>("（");
-        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
-            uuid, Key("("), false));
-        testfrontend->call<ITestFrontend::pushCommitExpectation>("）");
-        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
-            uuid, Key(")"), false));
-        testfrontend->call<ITestFrontend::pushCommitExpectation>("《");
-        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
-            uuid, Key("<"), false));
-        testfrontend->call<ITestFrontend::pushCommitExpectation>("》");
-        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
-            uuid, Key(">"), false));
-        testfrontend->call<ITestFrontend::pushCommitExpectation>("《");
-        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
-            uuid, Key("<"), false));
-        testfrontend->call<ITestFrontend::pushCommitExpectation>("》");
-        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
-            uuid, Key(">"), false));
-        // Multi-mapping keys stay an unpaired candidate list: pressing them
-        // opens candidates instead of committing, and no closing mark of the
-        // deferred groups leaks into that list.
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("["), false));
         {

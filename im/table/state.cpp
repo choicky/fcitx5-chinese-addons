@@ -9,6 +9,7 @@
 #include "context.h"
 #include "engine.h"
 #include "ime.h"
+#include "pairedcandidate.h"
 #include "pinyinhelper_public.h"
 #include "punctuation_public.h"
 #include "quickphrase_public.h"
@@ -1224,7 +1225,15 @@ bool TableState::handlePuncCandidate(const TableConfig &config,
 
     auto index = candidateList->cursorIndex();
     if (index >= 0) {
-        candidateList->candidate(index).select(inputContext);
+        const auto &candidate = candidateList->candidate(index);
+        const bool consume =
+            selectsPairWithSpace<TablePunctuationCandidateWord>(
+                engine_->instance(), candidate, event.key());
+        candidate.select(inputContext);
+        if (consume) {
+            event.filterAndAccept();
+            return true;
+        }
     }
 
     reset();

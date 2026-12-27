@@ -42,7 +42,7 @@ FCITX_CONFIGURATION(
         _("Half width punctuation after latin letter or number"), true};
     fcitx::Option<bool> typePairedPunctuationTogether{
         this, "TypePairedPunctuationsTogether",
-        _("Type paired punctuations together (e.g. Quote)"), false};
+        _("Type paired punctuations together (e.g. Quote)"), true};
     fcitx::HiddenOption<bool> enabled{this, "Enabled", "Enabled", true};);
 
 FCITX_CONFIGURATION(
@@ -160,6 +160,9 @@ public:
     std::vector<std::string>
     getPunctuationCandidates(const std::string &language, uint32_t unicode);
 
+    std::string closingMark(const std::string &opening) const;
+    std::string passOverMark(const std::string &text) const;
+
     void reloadConfig() override;
     void save() override {
         fcitx::safeSaveAsIni(config_, "conf/punctuation.conf");
@@ -188,6 +191,8 @@ public:
     FCITX_ADDON_EXPORT_FUNCTION(Punctuation, getPunctuation);
     FCITX_ADDON_EXPORT_FUNCTION(Punctuation, pushPunctuation);
     FCITX_ADDON_EXPORT_FUNCTION(Punctuation, pushPunctuationV2);
+    FCITX_ADDON_EXPORT_FUNCTION(Punctuation, closingMark);
+    FCITX_ADDON_EXPORT_FUNCTION(Punctuation, passOverMark);
     FCITX_ADDON_EXPORT_FUNCTION(Punctuation, cancelLast);
     FCITX_ADDON_EXPORT_FUNCTION(Punctuation, getPunctuationCandidates)
     FCITX_ADDON_EXPORT_FUNCTION(Punctuation, setSubConfigChecked);

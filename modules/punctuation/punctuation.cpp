@@ -52,6 +52,19 @@ namespace {
 const std::string emptyString;
 const std::pair<std::string, std::string> emptyStringPair;
 
+struct MarkPair {
+    std::string_view open;
+    std::string_view close;
+    bool sameKey = false;
+};
+
+constexpr MarkPair pairs[] = {
+    {"“", "”", true}, {"‘", "’", true}, {"（", "）"}, {"《", "》"},
+    {"〈", "〉"},     {"【", "】"},     {"「", "」"}, {"『", "』"},
+    {"〔", "〕"},     {"〖", "〗"},     {"｛", "｝"}, {"［", "］"},
+    {"«", "»"},       {"‹", "›"},
+};
+
 bool dontConvertWhenEn(uint32_t c, char previous) {
     return c == '.' || c == ',' || (c == ':' && charutils::isdigit(previous));
 }
@@ -545,6 +558,31 @@ const std::string &Punctuation::pushPunctuation(const std::string &language,
     return result.first;
 }
 
+std::string Punctuation::closingMark(const std::string &opening) const {
+    if (enabled() && *config_.typePairedPunctuationTogether) {
+        for (const auto &pair : pairs) {
+            if (opening == pair.open) {
+                return std::string(pair.close);
+            }
+        }
+    }
+    return {};
+}
+
+std::string Punctuation::passOverMark(const std::string &text) const {
+    if (enabled() && *config_.typePairedPunctuationTogether) {
+        for (const auto &pair : pairs) {
+            if (text == pair.close ||
+                (pair.sameKey && text.starts_with(pair.open) &&
+                 std::string_view(text).substr(pair.open.size()) ==
+                     pair.close)) {
+                return std::string(pair.close);
+            }
+        }
+    }
+    return {};
+}
+
 std::pair<std::string, std::string>
 Punctuation::pushPunctuationV2(const std::string &language, InputContext *ic,
                                uint32_t unicode) {
@@ -564,7 +602,7 @@ Punctuation::pushPunctuationV2(const std::string &language, InputContext *ic,
     const auto &result = getPunctuation(language, unicode);
     state->notConverted_ = 0;
     if (result.second.empty()) {
-        return {result.first, emptyString};
+        return {result.first, closingMark(result.first)};
     }
 
     if (*config_.typePairedPunctuationTogether) {

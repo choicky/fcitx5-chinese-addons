@@ -130,6 +130,10 @@ int main(int argc, char **argv) {
             ic->forwardKey(Key("a"));
             mark(ascii, *ascii == ':' ? chinese : ascii, "forwarded letter");
         }
+        // Keep the upstream alternating-quote regression with pairing off.
+        RawConfig legacy;
+        legacy["TypePairedPunctuationsTogether"] = "False";
+        punc->setConfig(legacy);
         mark("\"", "“", "open");
         shift();
         mark("\"", "”", "close");
